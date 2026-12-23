@@ -1,8 +1,11 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import { formatPrice } from '@/utils/formatPrice';
+
+const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export default function CartDrawer() {
   const {
@@ -24,174 +27,184 @@ export default function CartDrawer() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isDrawerOpen, closeDrawer]);
 
-  if (!isDrawerOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      {/* Backdrop */}
-      <div
-        onClick={closeDrawer}
-        aria-hidden="true"
-        className="fixed inset-0 bg-black/70 backdrop-blur-[2px] transition-opacity"
-      />
-
-      {/* Slide-Over Panel */}
-      <aside
-        role="dialog"
-        aria-label="Shopping Bag"
-        className="relative z-10 flex h-full w-full max-w-[420px] flex-col bg-[#0d0d0d] border-l border-white/[0.08] shadow-[0_0_80px_rgba(0,0,0,0.85)]"
-      >
-        {/* Drawer Header */}
-        <div className="flex items-center justify-between border-b border-white/[0.07] px-6 py-5">
-          <div className="flex items-baseline gap-2.5">
-            <h2 className="font-serif text-[22px] font-light tracking-[0.04em] text-[#f4f1ea]">
-              Your Bag
-            </h2>
-            <span className="text-[10px] tracking-[0.2em] uppercase text-[#8a857e]">
-              ({totalCount})
-            </span>
-          </div>
-
-          <button
-            type="button"
+    <AnimatePresence>
+      {isDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          {/* Backdrop */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
             onClick={closeDrawer}
-            aria-label="Close bag"
-            className="text-[#8a857e] hover:text-[#f4f1ea] transition-colors cursor-pointer"
+            aria-hidden="true"
+            className="fixed inset-0 bg-black/75 backdrop-blur-[3px]"
+          />
+
+          {/* Slide-Over Panel */}
+          <motion.aside
+            role="dialog"
+            aria-label="Shopping Bag"
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ duration: 0.42, ease: LUXURY_EASE }}
+            className="relative z-10 flex h-full w-full max-w-[430px] flex-col bg-[#121214] text-[#FAF7F2] border-l border-white/[0.14] shadow-[0_0_80px_rgba(0,0,0,0.9)] will-change-transform"
           >
-            <X className="w-4 h-4" strokeWidth={1.6} />
-          </button>
-        </div>
+            {/* Drawer Header */}
+            <div className="flex items-center justify-between border-b border-white/[0.12] px-6 py-5">
+              <div className="flex items-baseline gap-2.5">
+                <h2 className="font-serif text-[24px] font-light tracking-[0.03em] text-[#FAF7F2]">
+                  Your Bag
+                </h2>
+                <span className="text-[11px] font-medium tracking-[0.16em] uppercase text-[#B5AEA4]">
+                  ({totalCount})
+                </span>
+              </div>
 
-        {/* Cart Items */}
-        <div className="flex-1 overflow-y-auto px-6 py-6">
-          {items.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center text-center py-16">
-              <ShoppingBag
-                className="w-8 h-8 text-[#4a4743] mb-4"
-                strokeWidth={1.2}
-              />
-              <p className="font-serif text-xl text-[#f4f1ea]">
-                Your bag is empty
-              </p>
-              <p className="mt-2 text-[12px] text-[#7a766f] max-w-[240px]">
-                Discover our Grasse-crafted Eau de Parfum collection.
-              </p>
-              <Link
-                to="/collections"
+              <button
+                type="button"
                 onClick={closeDrawer}
-                className="mt-6 rounded-full bg-[#e2be7d] hover:bg-[#edd19b] px-7 py-2.5 text-[10px] font-semibold tracking-[0.2em] uppercase text-[#090909] transition-colors"
+                aria-label="Close bag"
+                className="text-[#C9C3B9] hover:text-[#E8C57B] transition-colors cursor-pointer"
               >
-                Explore Collection
-              </Link>
+                <X className="w-5 h-5" strokeWidth={1.7} />
+              </button>
             </div>
-          ) : (
-            <ul className="space-y-6">
-              {items.map((item) => (
-                <li
-                  key={`${item.perfume.id}-${item.sizeMl}`}
-                  className="flex gap-4 pb-6 border-b border-white/[0.06] last:border-b-0"
-                >
+
+            {/* Cart Items */}
+            <div className="flex-1 overflow-y-auto px-6 py-6">
+              {items.length === 0 ? (
+                <div className="flex h-full flex-col items-center justify-center text-center py-16">
+                  <ShoppingBag
+                    className="w-9 h-9 text-[#8E877D] mb-4"
+                    strokeWidth={1.3}
+                  />
+                  <p className="font-serif text-2xl text-[#FAF7F2]">
+                    Your bag is empty
+                  </p>
+                  <p className="mt-2 text-[13px] text-[#B5AEA4] max-w-[260px]">
+                    Discover our Colombo-crafted Eau de Parfum collection.
+                  </p>
                   <Link
-                    to={`/product/${item.perfume.slug}`}
+                    to="/collections"
                     onClick={closeDrawer}
-                    className="h-24 w-20 shrink-0 overflow-hidden rounded-[3px] bg-[#070707] border border-white/[0.06]"
+                    className="mt-6 rounded-full bg-[#E8C57B] hover:bg-[#F3D797] px-7 py-3 text-[11px] font-semibold tracking-[0.18em] uppercase text-[#0D0C0B] transition-colors"
                   >
-                    <img
-                      src={item.perfume.images[0]}
-                      alt={item.perfume.name}
-                      className="h-full w-full object-cover"
-                    />
+                    Explore Collection
                   </Link>
-
-                  <div className="flex flex-1 flex-col justify-between">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <Link
-                          to={`/product/${item.perfume.slug}`}
-                          onClick={closeDrawer}
-                          className="font-serif text-[17px] text-[#f4f1ea] hover:text-[#e2be7d] transition-colors"
-                        >
-                          {item.perfume.name}
-                        </Link>
-                        <p className="mt-0.5 text-[9px] tracking-[0.18em] uppercase text-[#7a766f]">
-                          {item.sizeMl}ML · Eau de Parfum
-                        </p>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => removeItem(item.perfume.id, item.sizeMl)}
-                        aria-label={`Remove ${item.perfume.name}`}
-                        className="text-[#6e6a64] hover:text-[#f4f1ea] transition-colors cursor-pointer"
+                </div>
+              ) : (
+                <ul className="space-y-5">
+                  {items.map((item) => (
+                    <li
+                      key={`${item.perfume.id}-${item.sizeMl}`}
+                      className="flex gap-4 pb-5 border-b border-white/[0.1] last:border-b-0"
+                    >
+                      <Link
+                        to={`/product/${item.perfume.slug}`}
+                        onClick={closeDrawer}
+                        className="h-24 w-20 shrink-0 overflow-hidden rounded-[4px] bg-[#09090A] border border-white/[0.12]"
                       >
-                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                      </button>
-                    </div>
+                        <img
+                          src={item.perfume.images[0]}
+                          alt={item.perfume.name}
+                          className="h-full w-full object-cover"
+                        />
+                      </Link>
 
-                    <div className="mt-3 flex items-center justify-between">
-                      {/* Quantity Stepper */}
-                      <div className="inline-flex items-center rounded-full border border-white/[0.1] bg-[#141414]">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateQuantity(item.perfume.id, item.sizeMl, -1)
-                          }
-                          aria-label="Decrease quantity"
-                          className="px-2.5 py-1 text-[#a39e96] hover:text-[#f4f1ea] transition-colors cursor-pointer"
-                        >
-                          <Minus className="w-3 h-3" strokeWidth={1.6} />
-                        </button>
-                        <span className="min-w-6 text-center text-[11px] text-[#f4f1ea]">
-                          {item.quantity}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateQuantity(item.perfume.id, item.sizeMl, 1)
-                          }
-                          aria-label="Increase quantity"
-                          className="px-2.5 py-1 text-[#a39e96] hover:text-[#f4f1ea] transition-colors cursor-pointer"
-                        >
-                          <Plus className="w-3 h-3" strokeWidth={1.6} />
-                        </button>
+                      <div className="flex flex-1 flex-col justify-between">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <Link
+                              to={`/product/${item.perfume.slug}`}
+                              onClick={closeDrawer}
+                              className="font-serif text-[19px] text-[#FAF7F2] hover:text-[#E8C57B] transition-colors"
+                            >
+                              {item.perfume.name}
+                            </Link>
+                            <p className="mt-0.5 text-[11px] font-medium tracking-[0.14em] uppercase text-[#A39C92]">
+                              {item.sizeMl}ML · Eau de Parfum
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => removeItem(item.perfume.id, item.sizeMl)}
+                            aria-label={`Remove ${item.perfume.name}`}
+                            className="text-[#A39C92] hover:text-[#FAF7F2] transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" strokeWidth={1.6} />
+                          </button>
+                        </div>
+
+                        <div className="mt-3 flex items-center justify-between">
+                          {/* Quantity Stepper */}
+                          <div className="inline-flex items-center rounded-full border border-white/[0.18] bg-[#1B1B1E]">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateQuantity(item.perfume.id, item.sizeMl, -1)
+                              }
+                              aria-label="Decrease quantity"
+                              className="px-2.5 py-1 text-[#D4CEC4] hover:text-[#E8C57B] transition-colors cursor-pointer"
+                            >
+                              <Minus className="w-3 h-3" strokeWidth={1.8} />
+                            </button>
+                            <span className="min-w-6 text-center text-[12px] font-medium text-[#FAF7F2]">
+                              {item.quantity}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateQuantity(item.perfume.id, item.sizeMl, 1)
+                              }
+                              aria-label="Increase quantity"
+                              className="px-2.5 py-1 text-[#D4CEC4] hover:text-[#E8C57B] transition-colors cursor-pointer"
+                            >
+                              <Plus className="w-3 h-3" strokeWidth={1.8} />
+                            </button>
+                          </div>
+
+                          <span className="text-[14px] font-semibold text-[#FAF7F2]">
+                            {formatPrice(item.unitPrice * item.quantity)}
+                          </span>
+                        </div>
                       </div>
-
-                      <span className="text-[13px] font-medium text-[#f4f1ea]">
-                        {formatPrice(item.unitPrice * item.quantity)}
-                      </span>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {/* Drawer Footer */}
-        {items.length > 0 && (
-          <div className="border-t border-white/[0.07] bg-[#0a0a0a] px-6 py-6">
-            <div className="flex items-baseline justify-between">
-              <span className="text-[10px] tracking-[0.2em] uppercase text-[#8a857e]">
-                Subtotal
-              </span>
-              <span className="font-serif text-[22px] text-[#f4f1ea]">
-                {formatPrice(subtotal)}
-              </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-            <p className="mt-1.5 text-[11px] text-[#7a766f]">
-              Complimentary wax-sealed gift box &amp; 2ml discovery vial included.
-            </p>
 
-            <Link
-              to="/checkout"
-              onClick={closeDrawer}
-              className="mt-5 flex w-full items-center justify-center rounded-full bg-[#e2be7d] hover:bg-[#edd19b] active:scale-[0.99] py-3.5 text-[10px] font-semibold tracking-[0.22em] uppercase text-[#090909] transition-all duration-200 shadow-[0_8px_28px_rgba(226,190,125,0.2)]"
-            >
-              Proceed to Checkout
-            </Link>
-          </div>
-        )}
-      </aside>
-    </div>
+            {/* Drawer Footer */}
+            {items.length > 0 && (
+              <div className="border-t border-white/[0.12] bg-[#0D0D0F] px-6 py-6">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-[11px] font-medium tracking-[0.18em] uppercase text-[#B5AEA4]">
+                    Subtotal
+                  </span>
+                  <span className="font-serif text-[24px] text-[#FAF7F2]">
+                    {formatPrice(subtotal)}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[12px] text-[#B5AEA4]">
+                  Free gift box &amp; 2ml sample vial included with your order.
+                </p>
+
+                <Link
+                  to="/checkout"
+                  onClick={closeDrawer}
+                  className="mt-5 flex w-full items-center justify-center rounded-full bg-[#E8C57B] hover:bg-[#F3D797] active:scale-[0.99] py-3.5 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#0D0C0B] transition-all duration-200 shadow-[0_8px_28px_rgba(232,197,123,0.28)]"
+                >
+                  Proceed to Checkout
+                </Link>
+              </div>
+            )}
+          </motion.aside>
+        </div>
+      )}
+    </AnimatePresence>
   );
 }

@@ -1,117 +1,300 @@
-import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
+import { useAuth } from '@/context/AuthContext';
+import { perfumes } from '@/data/perfumes';
 
 const navLinks = [
   { label: 'Shop', to: '/shop' },
   { label: 'Collections', to: '/collections' },
   { label: 'Journal', to: '/journal' },
-  { label: 'Quiz', to: '/quiz' },
+  { label: 'Support', to: '/support' },
 ];
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [scrolled, setScrolled] = useState(false);
   const { totalCount, openDrawer } = useCart();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 36);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const quickResults = searchQuery.trim()
+    ? perfumes.filter((p) => {
+        const q = searchQuery.toLowerCase();
+        return (
+          p.name.toLowerCase().includes(q) ||
+          p.keyNote.toLowerCase().includes(q) ||
+          p.family.toLowerCase().includes(q)
+        );
+      })
+    : [];
+
+  const handleSearchSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    setSearchOpen(false);
+    navigate('/collections');
+  };
 
   return (
-    <header className="fixed top-0 inset-x-0 z-50 bg-[#090909]/85 backdrop-blur-md border-b border-white/[0.05]">
-      <div className="mx-auto max-w-[1440px] px-6 sm:px-10 h-16 grid grid-cols-3 items-center">
-        {/* Left Navigation */}
-        <div className="flex items-center">
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-label="Toggle menu"
-            className="md:hidden text-[#a39e96] hover:text-[#f4f1ea] transition-colors"
-          >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-
-          <nav className="hidden md:flex items-center gap-7">
-            {navLinks.map((link) => (
-              <NavLink
-                key={link.label}
-                to={link.to}
-                className={({ isActive }) =>
-                  `text-[10px] font-normal tracking-[0.2em] uppercase transition-colors duration-200 ${
-                    isActive
-                      ? 'text-[#e2be7d]'
-                      : 'text-[#a39e96] hover:text-[#f4f1ea]'
-                  }`
-                }
-              >
-                {link.label}
-              </NavLink>
-            ))}
-          </nav>
-        </div>
-
-        {/* Center Brand Wordmark */}
-        <div className="flex justify-center">
-          <Link
-            to="/"
-            className="font-serif text-[16px] sm:text-[18px] font-medium tracking-[0.25em] uppercase text-[#f4f1ea] whitespace-nowrap"
-          >
-            VELORIS
-          </Link>
-        </div>
-
-        {/* Right Icons */}
-        <div className="flex items-center justify-end gap-5">
-          <Link
-            to="/collections"
-            aria-label="Search fragrances"
-            className="text-[#d6d1c9] hover:text-[#e2be7d] transition-colors duration-200"
-          >
-            <Search className="w-[15px] h-[15px]" strokeWidth={1.6} />
-          </Link>
-          <Link
-            to="/account"
-            aria-label="Account"
-            className="text-[#d6d1c9] hover:text-[#e2be7d] transition-colors duration-200"
-          >
-            <User className="w-[15px] h-[15px]" strokeWidth={1.6} />
-          </Link>
-          <button
-            type="button"
-            onClick={openDrawer}
-            aria-label="Shopping Bag"
-            className="relative text-[#d6d1c9] hover:text-[#e2be7d] transition-colors duration-200 cursor-pointer"
-          >
-            <ShoppingBag className="w-[15px] h-[15px]" strokeWidth={1.6} />
-            {totalCount > 0 && (
-              <span className="absolute -top-1.5 -right-2 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[#e2be7d] px-1 text-[8px] font-semibold text-[#090909]">
-                {totalCount}
-              </span>
-            )}
-          </button>
+    <header className="fixed top-0 inset-x-0 z-50">
+      {/* Subtle Top Announcement Strip (collapses smoothly on scroll) */}
+      <div
+        className={`overflow-hidden bg-[#0E0D0C]/95 border-b border-white/[0.08] transition-all duration-300 ${
+          scrolled ? 'max-h-0 opacity-0 border-b-0' : 'max-h-9 opacity-100'
+        }`}
+      >
+        <div className="mx-auto max-w-[1440px] px-6 h-8 flex items-center justify-center gap-3 text-[10px] font-medium tracking-[0.22em] uppercase text-[#D4CEC4]">
+          <span>Free 2ml Sample</span>
+          <span className="text-[#E8C57B] text-[8px]">◆</span>
+          <span className="hidden sm:inline">Free Island-Wide Delivery Across Sri Lanka</span>
+          <span className="sm:hidden">Free Island-Wide Delivery</span>
         </div>
       </div>
 
-      {/* Mobile Dropdown */}
-      {mobileOpen && (
-        <div className="md:hidden border-t border-white/[0.06] bg-[#0b0b0b] px-6 py-5">
-          <nav className="flex flex-col gap-4">
-            {navLinks.map((link) => (
+      {/* Main Frosted Glass Navigation Bar */}
+      <div
+        className={`transition-all duration-300 border-b ${
+          scrolled
+            ? 'bg-[#09090B]/92 backdrop-blur-xl border-white/[0.14] shadow-[0_12px_36px_rgba(0,0,0,0.45)]'
+            : 'bg-[#09090B]/70 backdrop-blur-md border-white/[0.08]'
+        }`}
+      >
+        <div className="mx-auto max-w-[1440px] px-6 sm:px-10 h-[70px] grid grid-cols-3 items-center">
+          {/* Left Navigation */}
+          <div className="flex items-center">
+            <button
+              type="button"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-label="Toggle menu"
+              className="md:hidden p-1.5 -ml-1.5 text-[#E5E0D8] hover:text-[#E8C57B] transition-colors cursor-pointer"
+            >
+              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+
+            <nav className="hidden md:flex items-center gap-8">
+              {navLinks.map((link) => (
+                <NavLink
+                  key={link.label}
+                  to={link.to}
+                  className={({ isActive }) =>
+                    `relative py-1 text-[11px] font-medium tracking-[0.2em] uppercase transition-colors duration-200 group ${
+                      isActive
+                        ? 'text-[#E8C57B]'
+                        : 'text-[#D8D2C8] hover:text-[#FAF7F2]'
+                    }`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <span>{link.label}</span>
+                      <span
+                        className={`absolute left-0 right-0 -bottom-0.5 h-px bg-[#E8C57B] transition-transform duration-300 origin-left ${
+                          isActive
+                            ? 'scale-x-100'
+                            : 'scale-x-0 group-hover:scale-x-100'
+                        }`}
+                      />
+                    </>
+                  )}
+                </NavLink>
+              ))}
+            </nav>
+          </div>
+
+          {/* Center Brand Wordmark with Parisian Sub-label */}
+          <div className="flex justify-center">
+            <Link
+              to="/"
+              className="group flex flex-col items-center text-center"
+            >
+              <span className="font-serif text-[21px] sm:text-[24px] font-medium tracking-[0.3em] uppercase text-[#FAF7F2] leading-none group-hover:text-[#E8C57B] transition-colors duration-300">
+                VELORIS
+              </span>
+              <span className="mt-1 text-[8px] font-medium tracking-[0.36em] uppercase text-[#E8C57B]/85 leading-none">
+                Colombo · Sri Lanka
+              </span>
+            </Link>
+          </div>
+
+          {/* Right Utility Actions */}
+          <div className="flex items-center justify-end gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setSearchOpen((prev) => !prev)}
+              aria-label="Search fragrances"
+              className={`flex h-9 w-9 items-center justify-center rounded-full border transition-all duration-200 cursor-pointer ${
+                searchOpen
+                  ? 'border-[#E8C57B] bg-[#E8C57B]/15 text-[#E8C57B]'
+                  : 'border-transparent text-[#EAE5DC] hover:border-white/[0.16] hover:bg-white/[0.04] hover:text-[#E8C57B]'
+              }`}
+            >
+              {searchOpen ? (
+                <X className="w-[16px] h-[16px]" strokeWidth={1.7} />
+              ) : (
+                <Search className="w-[16px] h-[16px]" strokeWidth={1.7} />
+              )}
+            </button>
+
+            {user ? (
               <NavLink
-                key={link.label}
-                to={link.to}
-                onClick={() => setMobileOpen(false)}
+                to="/account"
+                aria-label="Account"
                 className={({ isActive }) =>
-                  `text-[11px] tracking-[0.22em] uppercase transition-colors ${
+                  `inline-flex items-center gap-2 rounded-full border px-3 py-1.5 transition-all duration-200 ${
                     isActive
-                      ? 'text-[#e2be7d]'
-                      : 'text-[#b8b3aa] hover:text-[#f4f1ea]'
+                      ? 'border-[#E8C57B] bg-[#E8C57B]/15 text-[#E8C57B]'
+                      : 'border-white/[0.16] bg-white/[0.04] text-[#FAF7F2] hover:border-[#E8C57B]/70 hover:text-[#E8C57B]'
                   }`
                 }
               >
-                {link.label}
+                <User className="w-[14px] h-[14px] text-[#E8C57B]" strokeWidth={1.8} />
+                <span className="hidden lg:inline text-[10px] font-medium tracking-[0.16em] uppercase">
+                  {user.name.split(' ')[0]}
+                </span>
               </NavLink>
-            ))}
-          </nav>
+            ) : (
+              <NavLink
+                to="/login"
+                className={({ isActive }) =>
+                  `inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[10px] font-medium tracking-[0.18em] uppercase transition-all duration-200 ${
+                    isActive
+                      ? 'border-[#E8C57B] bg-[#E8C57B]/15 text-[#E8C57B]'
+                      : 'border-white/[0.16] bg-white/[0.04] text-[#EAE5DC] hover:border-[#E8C57B]/70 hover:text-[#E8C57B]'
+                  }`
+                }
+              >
+                <User className="w-[14px] h-[14px]" strokeWidth={1.7} />
+                <span className="hidden sm:inline">Login</span>
+              </NavLink>
+            )}
+
+            <button
+              type="button"
+              onClick={openDrawer}
+              aria-label="Shopping Bag"
+              className="inline-flex items-center gap-2 rounded-full border border-white/[0.16] bg-white/[0.04] hover:border-[#E8C57B]/70 hover:bg-[#E8C57B]/10 px-3.5 py-2 text-[#FAF7F2] transition-all duration-200 cursor-pointer"
+            >
+              <ShoppingBag className="w-[15px] h-[15px] text-[#E8C57B]" strokeWidth={1.7} />
+              <span className="hidden sm:inline text-[10px] font-medium tracking-[0.18em] uppercase">
+                Bag
+              </span>
+              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E8C57B] px-1 text-[9px] font-bold text-[#0A0A0B]">
+                {totalCount}
+              </span>
+            </button>
+          </div>
         </div>
-      )}
+
+        {/* Slide-Down Quick Search Panel */}
+        <AnimatePresence>
+          {searchOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden border-t border-white/[0.1] bg-[#0D0D0F]/98 backdrop-blur-xl"
+            >
+              <div className="mx-auto max-w-[760px] px-6 py-5">
+                <form onSubmit={handleSearchSubmit} className="relative flex items-center">
+                  <Search
+                    className="pointer-events-none absolute left-4 w-4 h-4 text-[#A39C92]"
+                    strokeWidth={1.7}
+                  />
+                  <input
+                    type="text"
+                    autoFocus
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search by perfume name, note, or scent family (e.g., Oud, Rose, Amber)..."
+                    className="w-full rounded-full bg-[#18181B] border border-white/[0.16] focus:border-[#E8C57B] pl-11 pr-4 py-3 text-[13px] text-[#FAF7F2] placeholder:text-[#9A9389] outline-none"
+                  />
+                </form>
+
+                {quickResults.length > 0 && (
+                  <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {quickResults.slice(0, 4).map((item) => (
+                      <Link
+                        key={item.id}
+                        to={`/product/${item.slug}`}
+                        onClick={() => {
+                          setSearchOpen(false);
+                          setSearchQuery('');
+                        }}
+                        className="flex items-center gap-3 rounded-lg bg-[#141417] border border-white/[0.1] hover:border-[#E8C57B]/60 p-2.5 transition-colors"
+                      >
+                        <img
+                          src={item.images[0]}
+                          alt={item.name}
+                          className="h-11 w-9 rounded-[3px] object-cover bg-[#080809]"
+                        />
+                        <div>
+                          <p className="font-serif text-[16px] text-[#FAF7F2]">
+                            {item.name}
+                          </p>
+                          <p className="text-[10px] tracking-[0.16em] uppercase text-[#A39C92]">
+                            {item.keyNote} · {item.family}
+                          </p>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Mobile Dropdown */}
+        <AnimatePresence>
+          {mobileOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.25 }}
+              className="md:hidden overflow-hidden border-t border-white/[0.1] bg-[#0D0D0F] px-6 py-5"
+            >
+              <nav className="flex flex-col gap-4">
+                {navLinks.map((link) => (
+                  <NavLink
+                    key={link.label}
+                    to={link.to}
+                    onClick={() => setMobileOpen(false)}
+                    className={({ isActive }) =>
+                      `text-[12px] font-medium tracking-[0.2em] uppercase transition-colors ${
+                        isActive
+                          ? 'text-[#E8C57B]'
+                          : 'text-[#D4CEC4] hover:text-[#FAF7F2]'
+                      }`
+                    }
+                  >
+                    {link.label}
+                  </NavLink>
+                ))}
+                <NavLink
+                  to={user ? '/account' : '/login'}
+                  onClick={() => setMobileOpen(false)}
+                  className="pt-2 border-t border-white/[0.1] text-[12px] font-medium tracking-[0.2em] uppercase text-[#E8C57B]"
+                >
+                  {user ? `My Account (${user.name.split(' ')[0]})` : 'Login / Sign Up'}
+                </NavLink>
+              </nav>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </header>
   );
 }
