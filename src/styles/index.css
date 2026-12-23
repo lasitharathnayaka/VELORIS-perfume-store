@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --color-obsidian: #090909;
+  --color-obsidian-light: #121212;
+  --color-obsidian-card: #141414;
+  --color-champagne: #e2be7d;
+  --color-champagne-light: #edd19b;
+  --color-ivory: #f4f1ea;
+  --color-stone-muted: #8a857e;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #090909;
+    color: #f4f1ea;
+    font-family: var(--font-sans);
+  }
+}
