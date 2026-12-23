@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { Plus, ShoppingBag, X } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, Plus, ShoppingBag, X } from 'lucide-react';
 import { getPerfumeBySlug } from '@/services/productService';
 import { perfumes } from '@/data/perfumes';
 import { useCart } from '@/hooks/useCart';
@@ -13,12 +13,11 @@ export default function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const perfume =
     (slug ? getPerfumeBySlug(slug) : undefined) ??
-    getPerfumeBySlug('rose-dobsidienne') ??
+    getPerfumeBySlug('velvet-rose') ??
     perfumes[0];
 
   const { addItem } = useCart();
 
-  // Default to 50ml variant if available, otherwise first variant
   const defaultVariant =
     perfume.variants.find((v) => v.sizeMl === 50) ?? perfume.variants[0];
 
@@ -61,31 +60,39 @@ export default function ProductDetailPage() {
   }[] = [
     {
       key: 'notes',
-      title: 'OLFACTORY NOTES',
+      title: 'FRAGRANCE NOTES',
       content: `Top: ${perfume.notes.top.join(', ')}. Heart: ${perfume.notes.heart.join(', ')}. Base: ${perfume.notes.base.join(', ')}.`,
     },
     {
       key: 'craftsmanship',
       title: 'CRAFTSMANSHIP & INGREDIENTS',
       content:
-        'Compounded in Grasse at 22% parfum concentration and cold-macerated for eight weeks in small numbered batches. Cruelty-free, paraben-free, and housed in heavy architectural French crystal.',
+        'Blended in Colombo at 22% perfume oil strength using fine Ceylon spices and global botanicals, then slow-aged for eight weeks in small batches. Cruelty-free, paraben-free, and bottled in heavy crystal glass.',
     },
     {
       key: 'shipping',
-      title: 'SHIPPING & PRESENTATION',
+      title: 'DELIVERY & GIFT BOXING',
       content:
-        'Presented in our signature obsidian coffret with a hand-stamped wax seal and complimentary 2ml discovery vial so you may experience the fragrance on skin before unsealing the full flacon.',
+        'Packed in our signature gift box with a free 2ml sample vial so you can try the fragrance on your skin before opening the full bottle.',
     },
   ];
 
   return (
-    <div className="bg-[#090909]">
+    <div className="bg-transparent text-[#FAF7F2]">
       {/* Primary Product Detail Section */}
-      <section className="mx-auto max-w-[1320px] px-6 sm:px-10 pt-28 pb-20">
+      <section className="mx-auto max-w-[1200px] px-6 sm:px-10 pt-32 pb-20">
+        <Link
+          to="/collections"
+          className="inline-flex items-center gap-2 text-[11px] font-medium tracking-[0.18em] uppercase text-[#B5AEA4] hover:text-[#E8C57B] transition-colors mb-8"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.7} />
+          Back to Collection
+        </Link>
+
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_1fr] gap-12 lg:gap-16 items-start">
           {/* Left: Main Image + 3-Thumbnail Gallery */}
           <div>
-            <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[4px] bg-[#060606] border border-white/[0.05]">
+            <div className="relative aspect-[4/5] w-full overflow-hidden rounded-md bg-[#060607] border border-white/[0.14]">
               <img
                 src={activeImage}
                 alt={perfume.name}
@@ -103,10 +110,10 @@ export default function ProductDetailPage() {
                       type="button"
                       onClick={() => setActiveImageIndex(idx)}
                       aria-label={`View ${perfume.name} angle ${idx + 1}`}
-                      className={`aspect-[4/3] overflow-hidden rounded-[3px] bg-[#070707] border transition-all duration-200 cursor-pointer ${
+                      className={`aspect-[4/3] overflow-hidden rounded-[4px] bg-[#09090A] border-2 transition-all duration-200 cursor-pointer ${
                         isActive
-                          ? 'border-[#9e9990] opacity-100'
-                          : 'border-white/[0.06] opacity-70 hover:opacity-100 hover:border-white/[0.2]'
+                          ? 'border-[#E8C57B] opacity-100'
+                          : 'border-white/[0.1] opacity-75 hover:opacity-100 hover:border-white/[0.3]'
                       }`}
                     >
                       <img
@@ -123,31 +130,31 @@ export default function ProductDetailPage() {
 
           {/* Right: Purchase & Fragrance Details */}
           <div className="lg:pt-2 max-w-[520px]">
-            <p className="text-[10px] tracking-[0.22em] uppercase text-[#c8a464]">
-              {perfume.concentration} · Grasse
+            <p className="text-[11px] font-semibold tracking-[0.22em] uppercase text-[#E8C57B]">
+              {perfume.concentration} · Colombo
             </p>
 
-            <h1 className="mt-2 font-serif text-[36px] sm:text-[44px] font-light tracking-[0.01em] text-[#f4f1ea] leading-tight">
+            <h1 className="mt-2 font-serif text-[38px] sm:text-[46px] font-light tracking-[0.01em] text-[#FAF7F2] leading-tight">
               {perfume.name}
             </h1>
 
             {activeVariant && (
-              <p className="mt-2 text-[15px] font-medium tracking-[0.04em] text-[#e8e4dc]">
+              <p className="mt-2 text-[18px] font-semibold tracking-[0.02em] text-[#FAF7F2]">
                 {formatPrice(activeVariant.price)}
               </p>
             )}
 
-            <p className="mt-6 text-[13px] leading-relaxed text-[#9e9990]">
+            <p className="mt-6 text-[14px] leading-relaxed text-[#C9C3B9]">
               {perfume.description}
             </p>
 
             {/* Flacon Size Selector */}
             <div className="mt-8">
-              <p className="text-[9px] tracking-[0.22em] uppercase text-[#7a766f]">
-                Select Flacon Size
+              <p className="text-[11px] font-medium tracking-[0.18em] uppercase text-[#B5AEA4]">
+                Select Bottle Size
               </p>
 
-              <div className="mt-3 flex flex-wrap items-center gap-2.5">
+              <div className="mt-3 flex flex-wrap items-center gap-3">
                 {perfume.variants.map((variant) => {
                   const isSelected = variant.sizeMl === selectedSizeMl;
                   return (
@@ -155,10 +162,10 @@ export default function ProductDetailPage() {
                       key={variant.sizeMl}
                       type="button"
                       onClick={() => setSelectedSizeMl(variant.sizeMl)}
-                      className={`rounded-full px-5 py-2 text-[10px] tracking-[0.18em] uppercase transition-all duration-200 cursor-pointer border ${
+                      className={`rounded-full px-6 py-2.5 text-[11px] font-semibold tracking-[0.16em] uppercase transition-all duration-200 cursor-pointer border ${
                         isSelected
-                          ? 'bg-[#1a1510] border-[#c8a464] text-[#e2be7d]'
-                          : 'bg-[#121212] border-white/[0.07] text-[#8a857e] hover:border-white/[0.22] hover:text-[#f4f1ea]'
+                          ? 'bg-[#221C13] border-[#E8C57B] text-[#E8C57B]'
+                          : 'bg-[#1B1B1E] border-white/[0.16] text-[#D4CEC4] hover:border-white/[0.4] hover:text-[#FAF7F2]'
                       }`}
                     >
                       {variant.sizeMl}ML
@@ -169,49 +176,52 @@ export default function ProductDetailPage() {
             </div>
 
             {/* Add to Bag Button */}
-            <div className="mt-6">
+            <div className="mt-7">
               <button
                 type="button"
                 onClick={handleAddToBag}
-                className="inline-flex items-center justify-center gap-2.5 rounded-full bg-[#e2be7d] hover:bg-[#edd19b] active:scale-[0.98] px-8 py-3.5 text-[10px] font-semibold tracking-[0.2em] uppercase text-[#111111] transition-all duration-300 shadow-[0_8px_30px_rgba(226,190,125,0.2)] cursor-pointer"
+                className="inline-flex items-center justify-center gap-2.5 rounded-full bg-[#E8C57B] hover:bg-[#F3D797] active:scale-[0.98] px-9 py-4 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#0D0C0B] transition-all duration-300 shadow-[0_10px_32px_rgba(232,197,123,0.28)] cursor-pointer"
               >
-                <ShoppingBag className="w-3.5 h-3.5" strokeWidth={1.8} />
+                <ShoppingBag className="w-4 h-4" strokeWidth={1.8} />
                 Add to Bag — {activeVariant ? formatPrice(activeVariant.price) : ''}
               </button>
+              <p className="mt-3 text-[12px] text-[#A39C92]">
+                Includes a free 2ml sample vial &amp; free island-wide delivery.
+              </p>
             </div>
 
             {/* Details Accordion */}
-            <div className="mt-10 border-t border-white/[0.07]">
+            <div className="mt-9 border-t border-white/[0.14]">
               {accordionItems.map((item) => {
                 const isOpen = openAccordion === item.key;
                 return (
                   <div
                     key={item.key}
-                    className="border-b border-white/[0.07]"
+                    className="border-b border-white/[0.14]"
                   >
                     <button
                       type="button"
                       onClick={() => toggleAccordion(item.key)}
                       className="flex w-full items-center justify-between py-4 text-left cursor-pointer group"
                     >
-                      <span className="text-[10px] font-medium tracking-[0.2em] uppercase text-[#e8e4dc] group-hover:text-[#e2be7d] transition-colors">
+                      <span className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#FAF7F2] group-hover:text-[#E8C57B] transition-colors">
                         {item.title}
                       </span>
                       {isOpen ? (
                         <X
-                          className="w-3.5 h-3.5 text-[#8a857e]"
-                          strokeWidth={1.6}
+                          className="w-4 h-4 text-[#B5AEA4]"
+                          strokeWidth={1.7}
                         />
                       ) : (
                         <Plus
-                          className="w-3.5 h-3.5 text-[#8a857e]"
-                          strokeWidth={1.6}
+                          className="w-4 h-4 text-[#B5AEA4]"
+                          strokeWidth={1.7}
                         />
                       )}
                     </button>
 
                     {isOpen && (
-                      <p className="pb-5 text-[12px] leading-relaxed text-[#8a857e]">
+                      <p className="pb-5 text-[13px] leading-relaxed text-[#C9C3B9]">
                         {item.content}
                       </p>
                     )}
@@ -223,7 +233,7 @@ export default function ProductDetailPage() {
         </div>
       </section>
 
-      {/* Interactive Scent Notes Breakdown (Screen #2) */}
+      {/* Interactive Scent Notes Breakdown */}
       <ScentNotesShowcase
         name={perfume.name}
         image={perfume.images[0]}

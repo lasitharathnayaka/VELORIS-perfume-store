@@ -4,20 +4,20 @@
   --font-serif: "Cormorant Garamond", Georgia, serif;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
 
-  --color-obsidian: #090909;
-  --color-obsidian-light: #121212;
-  --color-obsidian-card: #141414;
-  --color-champagne: #e2be7d;
-  --color-champagne-light: #edd19b;
-  --color-ivory: #f4f1ea;
-  --color-stone-muted: #8a857e;
+  --color-obsidian: #0A0A0B;
+  --color-obsidian-card: #141416;
+  --color-obsidian-input: #1B1B1E;
+  --color-champagne: #E8C57B;
+  --color-champagne-bright: #F3D797;
+  --color-ivory: #FAF7F2;
+  --color-stone-body: #C9C3B9;
+  --color-stone-muted: #A39C92;
 }
 
 @layer base {
   html {
-    scroll-behavior: smooth;
-    background-color: #090909;
-    color: #f4f1ea;
+    background-color: #0A0A0B;
+    color: #FAF7F2;
     font-family: var(--font-sans);
   }
 }

@@ -18,16 +18,15 @@ const stepLabels: { step: CheckoutStep; number: string; label: string }[] = [
 
 const fallbackPreviewItems: CartItem[] = [
   {
-    perfume:
-      perfumes.find((p) => p.slug === 'rose-dobsidienne') ?? perfumes[0],
+    perfume: perfumes.find((p) => p.slug === 'velvet-rose') ?? perfumes[0],
     sizeMl: 50,
-    unitPrice: 220,
+    unitPrice: 16500,
     quantity: 1,
   },
   {
-    perfume: perfumes.find((p) => p.slug === 'oud-nocturne') ?? perfumes[0],
+    perfume: perfumes.find((p) => p.slug === 'midnight-oud') ?? perfumes[0],
     sizeMl: 50,
-    unitPrice: 220,
+    unitPrice: 15500,
     quantity: 1,
   },
 ];
@@ -37,14 +36,14 @@ export default function CheckoutPage() {
   const { items, subtotal, openDrawer, clearCart } = useCart();
 
   const [step, setStep] = useState<CheckoutStep>(1);
-  const [fullName, setFullName] = useState('Camille Laurent');
-  const [email, setEmail] = useState('camille.laurent@atelier-mail.fr');
-  const [street, setStreet] = useState('14 Rue Saint-Honoré');
-  const [city, setCity] = useState('Paris');
-  const [postalCode, setPostalCode] = useState('75001');
+  const [fullName, setFullName] = useState('Kasun Perera');
+  const [email, setEmail] = useState('kasun.perera@veloris.lk');
+  const [street, setStreet] = useState('42 Ward Place, Cinnamon Gardens');
+  const [city, setCity] = useState('Colombo 07');
+  const [postalCode, setPostalCode] = useState('00700');
   const [deliveryMethod, setDeliveryMethod] =
     useState<DeliveryMethod>('complimentary');
-  const [sampleChoice, setSampleChoice] = useState('Iris Cendré (2ml)');
+  const [sampleChoice, setSampleChoice] = useState('Silver Iris (2ml)');
   const [cardNumber, setCardNumber] = useState('4532 •••• •••• 8914');
   const [expiry, setExpiry] = useState('09 / 29');
   const [cvc, setCvc] = useState('842');
@@ -66,7 +65,7 @@ export default function CheckoutPage() {
       ? subtotal
       : displayItems.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
 
-  const deliveryCost = deliveryMethod === 'express' ? 25 : 0;
+  const deliveryCost = deliveryMethod === 'express' ? 1200 : 0;
   const total =
     step === 4 && confirmedSnapshot
       ? confirmedSnapshot.total
@@ -89,27 +88,64 @@ export default function CheckoutPage() {
 
   const handlePaymentSubmit = (e: FormEvent) => {
     e.preventDefault();
+    const orderId = `VL-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+    const finalTotal = baseSubtotal + deliveryCost;
+
     setConfirmedSnapshot({
       items: displayItems,
-      total: baseSubtotal + deliveryCost,
-      orderId: `VL-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      total: finalTotal,
+      orderId,
     });
+
+    try {
+      const existingRaw = window.localStorage.getItem('veloris_orders');
+      const existing = existingRaw ? (JSON.parse(existingRaw) as unknown[]) : [];
+      const storedOrder = {
+        id: orderId,
+        date: new Date().toLocaleDateString('en-GB', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        }),
+        status: 'Processing',
+        total: finalTotal,
+        address: `${street}, ${city}`,
+        items: displayItems.map((i) => ({
+          slug: i.perfume.slug,
+          name: i.perfume.name,
+          image: i.perfume.images[0],
+          sizeMl: i.sizeMl,
+          unitPrice: i.unitPrice,
+          quantity: i.quantity,
+        })),
+      };
+      window.localStorage.setItem(
+        'veloris_orders',
+        JSON.stringify([storedOrder, ...existing].slice(0, 10))
+      );
+    } catch {
+      // ignore storage errors
+    }
+
     clearCart();
     setStep(4);
   };
 
+  const inputClass =
+    'w-full rounded-md bg-[#1B1B1E] border border-white/[0.16] focus:border-[#E8C57B] focus:ring-1 focus:ring-[#E8C57B]/35 px-4 py-3.5 text-[14px] text-[#FAF7F2] outline-none transition-colors';
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#090909] text-[#f4f1ea]">
+    <div className="min-h-screen flex flex-col bg-[#0A0A0B] text-[#FAF7F2]">
       {/* Dedicated Private Checkout Header */}
-      <header className="border-b border-white/[0.06] bg-[#090909]">
+      <header className="border-b border-white/[0.12] bg-[#0A0A0B]">
         <div className="mx-auto max-w-[1320px] px-6 sm:px-10 h-16 grid grid-cols-3 items-center">
           <div className="flex items-center">
             <button
               type="button"
               onClick={handleReturnToBag}
-              className="inline-flex items-center gap-2 text-[10px] tracking-[0.2em] uppercase text-[#9a958d] hover:text-[#f4f1ea] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 text-[11px] font-medium tracking-[0.18em] uppercase text-[#C9C3B9] hover:text-[#E8C57B] transition-colors cursor-pointer"
             >
-              <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.6} />
+              <ArrowLeft className="w-4 h-4" strokeWidth={1.7} />
               <span className="hidden sm:inline">Return to Bag</span>
             </button>
           </div>
@@ -117,16 +153,16 @@ export default function CheckoutPage() {
           <div className="flex justify-center">
             <Link
               to="/"
-              className="font-serif text-[16px] sm:text-[18px] font-medium tracking-[0.25em] uppercase text-[#f4f1ea] whitespace-nowrap"
+              className="font-serif text-[19px] sm:text-[21px] font-medium tracking-[0.26em] uppercase text-[#FAF7F2] whitespace-nowrap"
             >
               VELORIS
             </Link>
           </div>
 
           <div className="flex items-center justify-end gap-2">
-            <Lock className="w-3.5 h-3.5 text-[#c8a464]" strokeWidth={1.6} />
-            <span className="hidden sm:inline text-[10px] tracking-[0.2em] uppercase text-[#8a857e]">
-              Private Checkout
+            <Lock className="w-3.5 h-3.5 text-[#E8C57B]" strokeWidth={1.8} />
+            <span className="hidden sm:inline text-[11px] font-medium tracking-[0.18em] uppercase text-[#C9C3B9]">
+              Secure Checkout
             </span>
           </div>
         </div>
@@ -137,7 +173,7 @@ export default function CheckoutPage() {
         {/* 4-Step Progress Breadcrumb */}
         <nav
           aria-label="Checkout progress"
-          className="flex flex-wrap items-center gap-3 sm:gap-4 pb-6 border-b border-white/[0.05]"
+          className="flex flex-wrap items-center gap-3 sm:gap-4 pb-6 border-b border-white/[0.12]"
         >
           {stepLabels.map((item, idx) => {
             const isActive = step === item.step;
@@ -150,18 +186,18 @@ export default function CheckoutPage() {
                   onClick={() => {
                     if (item.step < step && step !== 4) setStep(item.step);
                   }}
-                  className={`text-[10px] tracking-[0.2em] uppercase transition-colors ${
+                  className={`text-[11px] tracking-[0.18em] uppercase transition-colors ${
                     isActive
-                      ? 'text-[#c8a464] font-medium'
+                      ? 'text-[#E8C57B] font-semibold'
                       : isPast
-                        ? 'text-[#a8a39b] hover:text-[#f4f1ea] cursor-pointer'
-                        : 'text-[#5c5853] cursor-default'
+                        ? 'text-[#EAE5DC] hover:text-[#E8C57B] cursor-pointer'
+                        : 'text-[#847E75] cursor-default'
                   }`}
                 >
                   {item.number} {item.label}
                 </button>
                 {idx < stepLabels.length - 1 && (
-                  <span className="block w-4 h-px bg-white/[0.12]" />
+                  <span className="block w-4 h-px bg-white/[0.2]" />
                 )}
               </div>
             );
@@ -174,14 +210,14 @@ export default function CheckoutPage() {
           <div>
             {step === 1 && (
               <form onSubmit={handleShippingSubmit} className="space-y-5">
-                <h1 className="font-serif text-[28px] sm:text-[34px] font-light tracking-[0.01em] text-[#f4f1ea] mb-6">
-                  Shipping Destination
+                <h1 className="font-serif text-[32px] sm:text-[36px] font-light tracking-[0.01em] text-[#FAF7F2] mb-6">
+                  Delivery Address
                 </h1>
 
                 <div>
                   <label
                     htmlFor="checkout-name"
-                    className="block text-[9px] tracking-[0.2em] uppercase text-[#7a766f] mb-2"
+                    className="block text-[11px] font-medium tracking-[0.16em] uppercase text-[#B5AEA4] mb-2"
                   >
                     Full Name
                   </label>
@@ -191,14 +227,14 @@ export default function CheckoutPage() {
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="w-full rounded-[5px] bg-[#121212] border border-white/[0.07] focus:border-[#c8a464]/60 px-4 py-3.5 text-[13px] text-[#f4f1ea] outline-none transition-colors"
+                    className={inputClass}
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="checkout-email"
-                    className="block text-[9px] tracking-[0.2em] uppercase text-[#7a766f] mb-2"
+                    className="block text-[11px] font-medium tracking-[0.16em] uppercase text-[#B5AEA4] mb-2"
                   >
                     Email Address
                   </label>
@@ -208,14 +244,14 @@ export default function CheckoutPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-[5px] bg-[#121212] border border-white/[0.07] focus:border-[#c8a464]/60 px-4 py-3.5 text-[13px] text-[#f4f1ea] outline-none transition-colors"
+                    className={inputClass}
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="checkout-street"
-                    className="block text-[9px] tracking-[0.2em] uppercase text-[#7a766f] mb-2"
+                    className="block text-[11px] font-medium tracking-[0.16em] uppercase text-[#B5AEA4] mb-2"
                   >
                     Street Address
                   </label>
@@ -225,7 +261,7 @@ export default function CheckoutPage() {
                     required
                     value={street}
                     onChange={(e) => setStreet(e.target.value)}
-                    className="w-full rounded-[5px] bg-[#121212] border border-white/[0.07] focus:border-[#c8a464]/60 px-4 py-3.5 text-[13px] text-[#f4f1ea] outline-none transition-colors"
+                    className={inputClass}
                   />
                 </div>
 
@@ -233,7 +269,7 @@ export default function CheckoutPage() {
                   <div>
                     <label
                       htmlFor="checkout-city"
-                      className="block text-[9px] tracking-[0.2em] uppercase text-[#7a766f] mb-2"
+                      className="block text-[11px] font-medium tracking-[0.16em] uppercase text-[#B5AEA4] mb-2"
                     >
                       City
                     </label>
@@ -243,15 +279,15 @@ export default function CheckoutPage() {
                       required
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      className="w-full rounded-[5px] bg-[#121212] border border-white/[0.07] focus:border-[#c8a464]/60 px-4 py-3.5 text-[13px] text-[#f4f1ea] outline-none transition-colors"
+                      className={inputClass}
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="checkout-postal"
-                      className="block text-[9px] tracking-[0.2em] uppercase text-[#7a766f] mb-2"
+                      className="block text-[11px] font-medium tracking-[0.16em] uppercase text-[#B5AEA4] mb-2"
                     >
-                      Postal Code
+                      Postcode
                     </label>
                     <input
                       id="checkout-postal"
@@ -259,7 +295,7 @@ export default function CheckoutPage() {
                       required
                       value={postalCode}
                       onChange={(e) => setPostalCode(e.target.value)}
-                      className="w-full rounded-[5px] bg-[#121212] border border-white/[0.07] focus:border-[#c8a464]/60 px-4 py-3.5 text-[13px] text-[#f4f1ea] outline-none transition-colors"
+                      className={inputClass}
                     />
                   </div>
                 </div>
@@ -267,7 +303,7 @@ export default function CheckoutPage() {
                 <div className="pt-4 flex justify-end">
                   <button
                     type="submit"
-                    className="rounded-full bg-[#e2be7d] hover:bg-[#edd19b] active:scale-[0.98] px-8 py-3.5 text-[10px] font-semibold tracking-[0.2em] uppercase text-[#111111] transition-all duration-200 cursor-pointer shadow-[0_8px_28px_rgba(226,190,125,0.2)]"
+                    className="rounded-full bg-[#E8C57B] hover:bg-[#F3D797] active:scale-[0.98] px-9 py-3.5 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#0D0C0B] transition-all duration-200 cursor-pointer shadow-[0_8px_28px_rgba(232,197,123,0.28)]"
                   >
                     Continue to Delivery
                   </button>
@@ -277,8 +313,8 @@ export default function CheckoutPage() {
 
             {step === 2 && (
               <form onSubmit={handleDeliverySubmit} className="space-y-6">
-                <h1 className="font-serif text-[28px] sm:text-[34px] font-light tracking-[0.01em] text-[#f4f1ea]">
-                  Courier &amp; Presentation
+                <h1 className="font-serif text-[32px] sm:text-[36px] font-light tracking-[0.01em] text-[#FAF7F2]">
+                  Delivery Options
                 </h1>
 
                 <div className="space-y-3">
@@ -287,19 +323,19 @@ export default function CheckoutPage() {
                     onClick={() => setDeliveryMethod('complimentary')}
                     className={`w-full rounded-lg p-5 text-left border transition-all cursor-pointer flex items-center justify-between ${
                       deliveryMethod === 'complimentary'
-                        ? 'bg-[#161310] border-[#c8a464]/60'
-                        : 'bg-[#111111] border-white/[0.06] hover:border-white/[0.16]'
+                        ? 'bg-[#1D1812] border-[#E8C57B]'
+                        : 'bg-[#141416] border-white/[0.14] hover:border-white/[0.3]'
                     }`}
                   >
                     <div>
-                      <p className="font-serif text-[18px] text-[#f4f1ea]">
-                        Atelier Courier Delivery
+                      <p className="font-serif text-[20px] text-[#FAF7F2]">
+                        Island-Wide Standard Courier
                       </p>
-                      <p className="mt-1 text-[11px] text-[#7a766f]">
-                        Insured white-glove delivery · 2–4 business days
+                      <p className="mt-1 text-[13px] text-[#C9C3B9]">
+                        Insured delivery across Sri Lanka · 2–3 business days
                       </p>
                     </div>
-                    <span className="text-[11px] tracking-[0.12em] uppercase text-[#c8a464]">
+                    <span className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#E8C57B]">
                       Complimentary
                     </span>
                   </button>
@@ -309,20 +345,20 @@ export default function CheckoutPage() {
                     onClick={() => setDeliveryMethod('express')}
                     className={`w-full rounded-lg p-5 text-left border transition-all cursor-pointer flex items-center justify-between ${
                       deliveryMethod === 'express'
-                        ? 'bg-[#161310] border-[#c8a464]/60'
-                        : 'bg-[#111111] border-white/[0.06] hover:border-white/[0.16]'
+                        ? 'bg-[#1D1812] border-[#E8C57B]'
+                        : 'bg-[#141416] border-white/[0.14] hover:border-white/[0.3]'
                     }`}
                   >
                     <div>
-                      <p className="font-serif text-[18px] text-[#f4f1ea]">
-                        Express Priority Air
+                      <p className="font-serif text-[20px] text-[#FAF7F2]">
+                        Colombo Same-Day / Express Courier
                       </p>
-                      <p className="mt-1 text-[11px] text-[#7a766f]">
-                        Next-day signature delivery in wax-sealed coffret
+                      <p className="mt-1 text-[13px] text-[#C9C3B9]">
+                        Same-day Colombo delivery or next-day island-wide express
                       </p>
                     </div>
-                    <span className="text-[12px] font-medium text-[#f4f1ea]">
-                      $25
+                    <span className="text-[14px] font-semibold text-[#FAF7F2]">
+                      Rs. 1,200
                     </span>
                   </button>
                 </div>
@@ -330,7 +366,7 @@ export default function CheckoutPage() {
                 <div>
                   <label
                     htmlFor="sample-select"
-                    className="block text-[9px] tracking-[0.2em] uppercase text-[#7a766f] mb-2"
+                    className="block text-[11px] font-medium tracking-[0.16em] uppercase text-[#B5AEA4] mb-2"
                   >
                     Complimentary 2ml Discovery Vial
                   </label>
@@ -338,15 +374,15 @@ export default function CheckoutPage() {
                     id="sample-select"
                     value={sampleChoice}
                     onChange={(e) => setSampleChoice(e.target.value)}
-                    className="w-full rounded-[5px] bg-[#121212] border border-white/[0.07] focus:border-[#c8a464]/60 px-4 py-3.5 text-[13px] text-[#f4f1ea] outline-none"
+                    className={inputClass}
                   >
-                    <option value="Iris Cendré (2ml)">Iris Cendré (2ml)</option>
-                    <option value="Ambre Solaire (2ml)">
-                      Ambre Solaire (2ml)
+                    <option value="Silver Iris (2ml)">Silver Iris (2ml)</option>
+                    <option value="Golden Amber (2ml)">
+                      Golden Amber (2ml)
                     </option>
-                    <option value="Cèdre Fumée (2ml)">Cèdre Fumée (2ml)</option>
-                    <option value="Néroli Blanc (2ml)">
-                      Néroli Blanc (2ml)
+                    <option value="Smoked Cedar (2ml)">Smoked Cedar (2ml)</option>
+                    <option value="White Neroli (2ml)">
+                      White Neroli (2ml)
                     </option>
                   </select>
                 </div>
@@ -355,13 +391,13 @@ export default function CheckoutPage() {
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    className="text-[10px] tracking-[0.2em] uppercase text-[#8a857e] hover:text-[#f4f1ea] transition-colors cursor-pointer"
+                    className="text-[11px] font-medium tracking-[0.18em] uppercase text-[#C9C3B9] hover:text-[#FAF7F2] transition-colors cursor-pointer"
                   >
                     Back to Shipping
                   </button>
                   <button
                     type="submit"
-                    className="rounded-full bg-[#e2be7d] hover:bg-[#edd19b] px-8 py-3.5 text-[10px] font-semibold tracking-[0.2em] uppercase text-[#111111] transition-colors cursor-pointer"
+                    className="rounded-full bg-[#E8C57B] hover:bg-[#F3D797] px-9 py-3.5 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#0D0C0B] transition-colors cursor-pointer"
                   >
                     Continue to Payment
                   </button>
@@ -371,14 +407,14 @@ export default function CheckoutPage() {
 
             {step === 3 && (
               <form onSubmit={handlePaymentSubmit} className="space-y-5">
-                <h1 className="font-serif text-[28px] sm:text-[34px] font-light tracking-[0.01em] text-[#f4f1ea] mb-6">
-                  Private Payment
+                <h1 className="font-serif text-[32px] sm:text-[36px] font-light tracking-[0.01em] text-[#FAF7F2] mb-6">
+                  Payment Details
                 </h1>
 
                 <div>
                   <label
                     htmlFor="card-number"
-                    className="block text-[9px] tracking-[0.2em] uppercase text-[#7a766f] mb-2"
+                    className="block text-[11px] font-medium tracking-[0.16em] uppercase text-[#B5AEA4] mb-2"
                   >
                     Card Number
                   </label>
@@ -388,7 +424,7 @@ export default function CheckoutPage() {
                     required
                     value={cardNumber}
                     onChange={(e) => setCardNumber(e.target.value)}
-                    className="w-full rounded-[5px] bg-[#121212] border border-white/[0.07] focus:border-[#c8a464]/60 px-4 py-3.5 text-[13px] text-[#f4f1ea] outline-none"
+                    className={inputClass}
                   />
                 </div>
 
@@ -396,9 +432,9 @@ export default function CheckoutPage() {
                   <div>
                     <label
                       htmlFor="card-expiry"
-                      className="block text-[9px] tracking-[0.2em] uppercase text-[#7a766f] mb-2"
+                      className="block text-[11px] font-medium tracking-[0.16em] uppercase text-[#B5AEA4] mb-2"
                     >
-                      Expiration
+                      Expiry Date
                     </label>
                     <input
                       id="card-expiry"
@@ -406,13 +442,13 @@ export default function CheckoutPage() {
                       required
                       value={expiry}
                       onChange={(e) => setExpiry(e.target.value)}
-                      className="w-full rounded-[5px] bg-[#121212] border border-white/[0.07] focus:border-[#c8a464]/60 px-4 py-3.5 text-[13px] text-[#f4f1ea] outline-none"
+                      className={inputClass}
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="card-cvc"
-                      className="block text-[9px] tracking-[0.2em] uppercase text-[#7a766f] mb-2"
+                      className="block text-[11px] font-medium tracking-[0.16em] uppercase text-[#B5AEA4] mb-2"
                     >
                       Security Code
                     </label>
@@ -422,7 +458,7 @@ export default function CheckoutPage() {
                       required
                       value={cvc}
                       onChange={(e) => setCvc(e.target.value)}
-                      className="w-full rounded-[5px] bg-[#121212] border border-white/[0.07] focus:border-[#c8a464]/60 px-4 py-3.5 text-[13px] text-[#f4f1ea] outline-none"
+                      className={inputClass}
                     />
                   </div>
                 </div>
@@ -431,13 +467,13 @@ export default function CheckoutPage() {
                   <button
                     type="button"
                     onClick={() => setStep(2)}
-                    className="text-[10px] tracking-[0.2em] uppercase text-[#8a857e] hover:text-[#f4f1ea] transition-colors cursor-pointer"
+                    className="text-[11px] font-medium tracking-[0.18em] uppercase text-[#C9C3B9] hover:text-[#FAF7F2] transition-colors cursor-pointer"
                   >
                     Back to Delivery
                   </button>
                   <button
                     type="submit"
-                    className="rounded-full bg-[#e2be7d] hover:bg-[#edd19b] px-8 py-3.5 text-[10px] font-semibold tracking-[0.2em] uppercase text-[#111111] transition-colors cursor-pointer shadow-[0_8px_28px_rgba(226,190,125,0.2)]"
+                    className="rounded-full bg-[#E8C57B] hover:bg-[#F3D797] px-9 py-3.5 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#0D0C0B] transition-colors cursor-pointer shadow-[0_8px_28px_rgba(232,197,123,0.28)]"
                   >
                     Complete Order — {formatPrice(total)}
                   </button>
@@ -446,30 +482,32 @@ export default function CheckoutPage() {
             )}
 
             {step === 4 && (
-              <div className="rounded-xl bg-[#111111] border border-white/[0.06] p-8">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e2be7d]/15 border border-[#e2be7d]/40 text-[#e2be7d]">
-                  <Check className="w-5 h-5" strokeWidth={1.8} />
+              <div className="rounded-xl bg-[#141416] border border-white/[0.14] p-8">
+                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#E8C57B]/15 border border-[#E8C57B]/50 text-[#E8C57B]">
+                  <Check className="w-5 h-5" strokeWidth={2} />
                 </div>
 
-                <p className="mt-5 text-[10px] tracking-[0.22em] uppercase text-[#c8a464]">
+                <p className="mt-5 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#E8C57B]">
                   Order Confirmed · {confirmedSnapshot?.orderId}
                 </p>
-                <h1 className="mt-2 font-serif text-[32px] font-light text-[#f4f1ea]">
+                <h1 className="mt-2 font-serif text-[34px] font-light text-[#FAF7F2]">
                   Thank you, {fullName.split(' ')[0]}
                 </h1>
-                <p className="mt-3 text-[13px] leading-relaxed text-[#9a958d]">
-                  Your VELORIS parcel is being hand-prepared in our Paris
-                  atelier with your complimentary{' '}
-                  <span className="text-[#f4f1ea]">{sampleChoice}</span> vial. A
-                  confirmation has been dispatched to{' '}
-                  <span className="text-[#f4f1ea]">{email}</span>.
+                <p className="mt-3 text-[14px] leading-relaxed text-[#C9C3B9]">
+                  Your VELORIS parcel is being hand-prepared in our Colombo
+                  studio with your complimentary{' '}
+                  <span className="font-medium text-[#FAF7F2]">
+                    {sampleChoice}
+                  </span>{' '}
+                  vial. A confirmation has been dispatched to{' '}
+                  <span className="font-medium text-[#FAF7F2]">{email}</span>.
                 </p>
 
-                <div className="mt-6 rounded-md bg-[#0c0c0c] border border-white/[0.05] p-4 text-[12px] text-[#9a958d]">
-                  <p className="text-[9px] tracking-[0.2em] uppercase text-[#6e6a64] mb-1.5">
+                <div className="mt-6 rounded-md bg-[#1B1B1E] border border-white/[0.12] p-4 text-[13px] text-[#C9C3B9]">
+                  <p className="text-[10px] font-semibold tracking-[0.18em] uppercase text-[#A39C92] mb-1.5">
                     Delivering To
                   </p>
-                  <p className="text-[#f4f1ea]">{fullName}</p>
+                  <p className="font-medium text-[#FAF7F2]">{fullName}</p>
                   <p>
                     {street}, {postalCode} {city}
                   </p>
@@ -477,7 +515,7 @@ export default function CheckoutPage() {
 
                 <Link
                   to="/collections"
-                  className="mt-7 inline-flex items-center justify-center rounded-full bg-[#e2be7d] hover:bg-[#edd19b] px-8 py-3 text-[10px] font-semibold tracking-[0.2em] uppercase text-[#111111] transition-colors"
+                  className="mt-7 inline-flex items-center justify-center rounded-full bg-[#E8C57B] hover:bg-[#F3D797] px-8 py-3.5 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#0D0C0B] transition-colors"
                 >
                   Continue Exploring
                 </Link>
@@ -486,8 +524,8 @@ export default function CheckoutPage() {
           </div>
 
           {/* Right Column: Order Summary Card */}
-          <aside className="rounded-xl bg-[#111111] border border-white/[0.06] p-7 sm:p-8">
-            <h2 className="font-serif text-[22px] font-light tracking-[0.02em] text-[#f4f1ea]">
+          <aside className="rounded-xl bg-[#141416] border border-white/[0.14] p-7 sm:p-8">
+            <h2 className="font-serif text-[24px] font-light tracking-[0.02em] text-[#FAF7F2]">
               Order Summary
             </h2>
 
@@ -498,7 +536,7 @@ export default function CheckoutPage() {
                   className="flex items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-4">
-                    <div className="h-14 w-12 shrink-0 overflow-hidden rounded-[3px] bg-[#070707] border border-white/[0.06]">
+                    <div className="h-14 w-12 shrink-0 overflow-hidden rounded-[3px] bg-[#09090A] border border-white/[0.12]">
                       <img
                         src={item.perfume.images[0]}
                         alt={item.perfume.name}
@@ -506,47 +544,47 @@ export default function CheckoutPage() {
                       />
                     </div>
                     <div>
-                      <p className="text-[13px] font-medium text-[#f4f1ea]">
+                      <p className="text-[14px] font-medium text-[#FAF7F2]">
                         {item.perfume.name}
                       </p>
-                      <p className="mt-0.5 text-[9px] tracking-[0.18em] uppercase text-[#7a766f]">
+                      <p className="mt-0.5 text-[11px] font-medium tracking-[0.14em] uppercase text-[#A39C92]">
                         EDP · {item.sizeMl}ML
                         {item.quantity > 1 ? ` × ${item.quantity}` : ''}
                       </p>
                     </div>
                   </div>
 
-                  <span className="text-[13px] font-medium text-[#f4f1ea]">
+                  <span className="text-[14px] font-semibold text-[#FAF7F2]">
                     {formatPrice(item.unitPrice * item.quantity)}
                   </span>
                 </li>
               ))}
             </ul>
 
-            <div className="my-6 border-t border-white/[0.07]" />
+            <div className="my-6 border-t border-white/[0.12]" />
 
-            <div className="space-y-3 text-[12px]">
+            <div className="space-y-3 text-[13px]">
               <div className="flex items-center justify-between">
-                <span className="text-[#8a857e]">Complimentary 2ml Sample</span>
-                <span className="text-[9px] font-medium tracking-[0.2em] uppercase text-[#c8a464]">
+                <span className="text-[#C9C3B9]">Free 2ml Sample</span>
+                <span className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#E8C57B]">
                   Included
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-[#8a857e]">Courier Delivery</span>
-                <span className="text-[#f4f1ea]">
+                <span className="text-[#C9C3B9]">Courier Delivery</span>
+                <span className="font-medium text-[#FAF7F2]">
                   {deliveryCost === 0 ? 'Complimentary' : formatPrice(deliveryCost)}
                 </span>
               </div>
             </div>
 
-            <div className="my-6 border-t border-white/[0.07]" />
+            <div className="my-6 border-t border-white/[0.12]" />
 
             <div className="flex items-baseline justify-between">
-              <span className="text-[10px] tracking-[0.2em] uppercase text-[#7a766f]">
+              <span className="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#B5AEA4]">
                 Total
               </span>
-              <span className="font-serif text-[28px] font-light text-[#f4f1ea]">
+              <span className="font-serif text-[30px] font-light text-[#FAF7F2]">
                 {formatPrice(total)}
               </span>
             </div>
@@ -555,13 +593,13 @@ export default function CheckoutPage() {
       </main>
 
       {/* Dedicated Checkout Footer */}
-      <footer className="border-t border-white/[0.06] bg-[#090909]">
+      <footer className="border-t border-white/[0.12] bg-[#0A0A0B]">
         <div className="mx-auto max-w-[1320px] px-6 sm:px-10 py-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-[9px] tracking-[0.2em] uppercase text-[#6e6a64]">
-            © 2026 VELORIS · Paris &amp; Grasse
+          <p className="text-[11px] tracking-[0.16em] uppercase text-[#A39C92]">
+            © 2026 VELORIS · Colombo, Sri Lanka
           </p>
-          <p className="text-[9px] tracking-[0.2em] uppercase text-[#6e6a64]">
-            Encrypted Atelier Checkout
+          <p className="text-[11px] tracking-[0.16em] uppercase text-[#A39C92]">
+            Encrypted Secure Checkout
           </p>
         </div>
       </footer>

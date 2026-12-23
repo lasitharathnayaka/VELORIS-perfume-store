@@ -1,205 +1,165 @@
-import { useMemo, useState } from 'react';
-import { ChevronDown, Search } from 'lucide-react';
-import { perfumes } from '@/data/perfumes';
-import CollectionCard from '@/components/product/CollectionCard';
+import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { ArrowRight } from 'lucide-react';
+import Tilt3D from '@/components/common/Tilt3D';
+import ScentNotesShowcase from '@/components/product/ScentNotesShowcase';
 
-const filterCategories = ['ALL', 'WOODY', 'FLORAL', 'OUD', 'CITRUS', 'FRESH'] as const;
-type FilterCategory = (typeof filterCategories)[number];
-type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
+const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+interface FragranceCollection {
+  number: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  image: string;
+  shopFilter: string;
+  fragrances: { name: string; slug: string }[];
+  notes: string[];
+}
+
+const collections: FragranceCollection[] = [
+  {
+    number: 'COLLECTION 01',
+    title: 'Dark Oud & Woods',
+    subtitle: 'Smoked Resins · Rich Timber',
+    description:
+      'Bold woody scents built around aged smoked oud, roasted cedarwood, and black cardamom — ideal for evenings and special occasions.',
+    image: '/images/oud-nocturne.jpg',
+    shopFilter: '/shop?family=oud',
+    fragrances: [
+      { name: 'Midnight Oud', slug: 'midnight-oud' },
+      { name: 'Smoked Cedar', slug: 'smoked-cedar' },
+    ],
+    notes: ['Smoked Oud', 'Cedarwood', 'Dark Leather'],
+  },
+  {
+    number: 'COLLECTION 02',
+    title: 'Warm Ambers',
+    subtitle: 'Golden Amber · Earthy Vetiver',
+    description:
+      'Smooth golden amber and creamy vanilla balanced with crisp earthy vetiver and fresh mandarin peel for a warm, lasting finish.',
+    image: '/images/ambre-solaire.jpg',
+    shopFilter: '/shop',
+    fragrances: [
+      { name: 'Golden Amber', slug: 'golden-amber' },
+      { name: 'Black Vetiver', slug: 'black-vetiver' },
+    ],
+    notes: ['Warm Amber', 'Vanilla', 'Vetiver'],
+  },
+  {
+    number: 'COLLECTION 03',
+    title: 'Soft Florals & Citrus',
+    subtitle: 'Damask Rose · Soft Iris · Neroli',
+    description:
+      'Fresh, refined florals made with Damask rose petals, powdery iris, and crisp bitter orange blossom for effortless daily wear.',
+    image: '/images/iris-cendre.jpg',
+    shopFilter: '/shop?family=floral',
+    fragrances: [
+      { name: 'Velvet Rose', slug: 'velvet-rose' },
+      { name: 'Silver Iris', slug: 'silver-iris' },
+      { name: 'White Neroli', slug: 'white-neroli' },
+    ],
+    notes: ['Damask Rose', 'Soft Iris', 'Bitter Orange'],
+  },
+];
 
 export default function CollectionsPage() {
-  const [selectedCategory, setSelectedCategory] = useState<FilterCategory>('ALL');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState<SortOption>('featured');
-
-  const filteredPerfumes = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-
-    const list = perfumes.filter((perfume) => {
-      const matchesCategory =
-        selectedCategory === 'ALL' ||
-        perfume.family.toUpperCase() === selectedCategory ||
-        (selectedCategory === 'OUD' &&
-          perfume.keyNote.toLowerCase().includes('oud'));
-
-      if (!matchesCategory) return false;
-      if (!query) return true;
-
-      const allNotes = [
-        ...perfume.notes.top,
-        ...perfume.notes.heart,
-        ...perfume.notes.base,
-      ]
-        .join(' ')
-        .toLowerCase();
-
-      return (
-        perfume.name.toLowerCase().includes(query) ||
-        perfume.keyNote.toLowerCase().includes(query) ||
-        perfume.family.toLowerCase().includes(query) ||
-        allNotes.includes(query)
-      );
-    });
-
-    const sorted = [...list];
-    const getPrice = (p: (typeof perfumes)[number]) =>
-      p.variants[p.variants.length - 1]?.price ?? 0;
-
-    if (sortBy === 'price-asc') {
-      sorted.sort((a, b) => getPrice(a) - getPrice(b));
-    } else if (sortBy === 'price-desc') {
-      sorted.sort((a, b) => getPrice(b) - getPrice(a));
-    } else if (sortBy === 'name-asc') {
-      sorted.sort((a, b) => a.name.localeCompare(b.name));
-    }
-
-    return sorted;
-  }, [selectedCategory, searchQuery, sortBy]);
-
-  const useEditorialLayout =
-    selectedCategory === 'ALL' &&
-    searchQuery.trim() === '' &&
-    sortBy === 'featured' &&
-    filteredPerfumes.length === 7;
-
   return (
-    <section className="min-h-screen bg-[#090909] pt-28 pb-24">
-      <div className="mx-auto max-w-[1320px] px-6 sm:px-10">
-        {/* Page Heading */}
-        <h1 className="font-serif text-[32px] sm:text-[38px] font-light tracking-[0.02em] text-[#f4f1ea]">
-          The Collection
-        </h1>
+    <div className="bg-transparent text-[#FAF7F2]">
+      {/* Curated Fragrance Collections Section */}
+      <section className="mx-auto max-w-[1240px] px-6 sm:px-10 pt-32 pb-20">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, ease: LUXURY_EASE }}
+          className="max-w-2xl"
+        >
+          <p className="text-[11px] font-semibold tracking-[0.24em] uppercase text-[#E8C57B]">
+            VELORIS · Fragrance Collections
+          </p>
+          <h1 className="mt-2 font-serif text-[38px] sm:text-[48px] font-light tracking-[0.01em] text-[#FAF7F2] leading-tight">
+            The Collections
+          </h1>
+          <p className="mt-3 text-[14px] leading-relaxed text-[#C9C3B9]">
+            Explore our three signature scent families — each handcrafted in
+            Colombo to suit a distinct mood, time of day, and personal style.
+          </p>
+        </motion.div>
 
-        {/* Filter, Search, and Sort Toolbar */}
-        <div className="mt-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-9 border-b border-white/[0.05]">
-          {/* Category Tabs */}
-          <div className="flex flex-wrap items-center gap-6">
-            {filterCategories.map((category) => {
-              const isActive = selectedCategory === category;
-              return (
-                <button
-                  key={category}
-                  type="button"
-                  onClick={() => setSelectedCategory(category)}
-                  className={`pb-1.5 text-[10px] tracking-[0.2em] uppercase transition-all duration-200 cursor-pointer border-b ${
-                    isActive
-                      ? 'text-[#f4f1ea] border-[#e2be7d]'
-                      : 'text-[#7a766f] border-transparent hover:text-[#d6d1c9]'
-                  }`}
-                >
-                  {category}
-                </button>
-              );
-            })}
-          </div>
+        {/* 3 Curated Collection Cards */}
+        <div className="mt-12 grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {collections.map((collection, idx) => (
+            <motion.div
+              key={collection.number}
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.05 }}
+              transition={{
+                duration: 0.75,
+                delay: idx * 0.1,
+                ease: LUXURY_EASE,
+              }}
+            >
+              <Tilt3D maxTilt={5} liftY={-5} className="h-full">
+                <article className="flex h-full flex-col rounded-lg bg-[#141416]/82 backdrop-blur-md border border-white/[0.14] hover:border-[#E8C57B]/60 p-4 transition-all duration-500">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[4px] bg-[#09090A]">
+                    <img
+                      src={collection.image}
+                      alt={collection.title}
+                      className="h-full w-full object-contain object-center"
+                    />
+                    <span className="absolute top-3 left-3 rounded-full bg-[#0A0A0B]/80 backdrop-blur-sm border border-white/[0.14] px-3 py-1 text-[10px] font-semibold tracking-[0.18em] uppercase text-[#E8C57B]">
+                      {collection.number}
+                    </span>
+                  </div>
 
-          {/* Search & Sort Controls */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <div className="relative flex items-center">
-              <Search
-                className="pointer-events-none absolute left-3.5 w-3.5 h-3.5 text-[#6e6a64]"
-                strokeWidth={1.6}
-              />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search fragrances or notes..."
-                className="w-full sm:w-64 rounded-md bg-[#121212] border border-white/[0.07] focus:border-[#e2be7d]/50 pl-9 pr-3.5 py-2 text-[11px] text-[#f4f1ea] placeholder:text-[#6e6a64] outline-none transition-colors"
-              />
-            </div>
+                  <div className="flex flex-1 flex-col pt-5 px-1 pb-1">
+                    <p className="text-[10px] font-medium tracking-[0.18em] uppercase text-[#A39C92]">
+                      {collection.subtitle}
+                    </p>
+                    <h2 className="mt-1.5 font-serif text-[26px] font-light text-[#FAF7F2]">
+                      {collection.title}
+                    </h2>
+                    <p className="mt-2.5 text-[13px] leading-relaxed text-[#C9C3B9]">
+                      {collection.description}
+                    </p>
 
-            <div className="relative">
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortOption)}
-                aria-label="Sort fragrances"
-                className="w-full sm:w-40 appearance-none rounded-md bg-[#121212] border border-white/[0.07] focus:border-[#e2be7d]/50 pl-3.5 pr-9 py-2 text-[11px] text-[#ded9d0] outline-none transition-colors cursor-pointer"
-              >
-                <option value="featured">Featured</option>
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
-                <option value="name-asc">Name: A–Z</option>
-              </select>
-              <ChevronDown
-                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#7a766f]"
-                strokeWidth={1.6}
-              />
-            </div>
-          </div>
+                    <div className="mt-5 flex flex-wrap gap-2">
+                      {collection.fragrances.map((fragrance) => (
+                        <Link
+                          key={fragrance.slug}
+                          to={`/product/${fragrance.slug}`}
+                          className="rounded-full bg-[#1B1B1E] border border-white/[0.14] hover:border-[#E8C57B] hover:text-[#E8C57B] px-3 py-1 text-[11px] text-[#EAE5DC] transition-colors"
+                        >
+                          {fragrance.name}
+                        </Link>
+                      ))}
+                    </div>
+
+                    <div className="mt-auto pt-6 flex items-center justify-between border-t border-white/[0.1] mt-6">
+                      <span className="text-[11px] text-[#A39C92]">
+                        {collection.notes.join(' · ')}
+                      </span>
+                      <Link
+                        to={collection.shopFilter}
+                        className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.18em] uppercase text-[#E8C57B] hover:text-[#F3D797] transition-colors shrink-0 ml-3"
+                      >
+                        Shop
+                        <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.8} />
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              </Tilt3D>
+            </motion.div>
+          ))}
         </div>
+      </section>
 
-        {/* Product Grid */}
-        <div className="mt-10">
-          {filteredPerfumes.length === 0 ? (
-            <div className="py-24 text-center">
-              <p className="font-serif text-2xl text-[#f4f1ea]">
-                No fragrances found
-              </p>
-              <p className="mt-2 text-xs text-[#7a766f]">
-                Try clearing your search or selecting another olfactory family.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedCategory('ALL');
-                  setSearchQuery('');
-                }}
-                className="mt-6 rounded-full border border-white/15 px-6 py-2 text-[10px] tracking-[0.2em] uppercase text-[#e2be7d] hover:bg-[#e2be7d] hover:text-[#090909] transition-colors cursor-pointer"
-              >
-                Reset Filters
-              </button>
-            </div>
-          ) : useEditorialLayout ? (
-            /* Editorial 2 - 3 - 2 Bento Rhythm matching the Stitch AI layout */
-            <div className="space-y-6">
-              {/* Row 1: 2 Wide Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {filteredPerfumes.slice(0, 2).map((perfume) => (
-                  <CollectionCard
-                    key={perfume.id}
-                    perfume={perfume}
-                    variant="wide"
-                  />
-                ))}
-              </div>
-
-              {/* Row 2: 3 Portrait Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {filteredPerfumes.slice(2, 5).map((perfume) => (
-                  <CollectionCard
-                    key={perfume.id}
-                    perfume={perfume}
-                    variant="portrait"
-                  />
-                ))}
-              </div>
-
-              {/* Row 3: 2 Wide Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {filteredPerfumes.slice(5, 7).map((perfume) => (
-                  <CollectionCard
-                    key={perfume.id}
-                    perfume={perfume}
-                    variant="wide"
-                  />
-                ))}
-              </div>
-            </div>
-          ) : (
-            /* Filtered / Sorted Responsive Grid */
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredPerfumes.map((perfume) => (
-                <CollectionCard
-                  key={perfume.id}
-                  perfume={perfume}
-                  variant="portrait"
-                />
-              ))}
-            </div>
-          )}
-        </div>
+      {/* Signature Spotlight: Velvet Rose */}
+      <div className="border-t border-white/[0.1]">
+        <ScentNotesShowcase />
       </div>
-    </section>
+    </div>
   );
 }
