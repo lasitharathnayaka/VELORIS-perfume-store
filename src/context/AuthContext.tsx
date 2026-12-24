@@ -5,10 +5,12 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { apiRequest, getAuthToken, setAuthToken } from '@/services/api';
 
 export type UserRole = 'customer' | 'admin';
 
 export interface AuthUser {
+  id?: string;
   name: string;
   email: string;
   phone: string;
@@ -27,7 +29,7 @@ interface StoredAccount {
   role: UserRole;
 }
 
-interface AuthResult {
+export interface AuthResult {
   ok: boolean;
   role?: UserRole;
   error?: string;
@@ -35,13 +37,17 @@ interface AuthResult {
 
 interface AuthContextValue {
   user: AuthUser | null;
-  signIn: (email: string, password: string) => AuthResult;
+  signIn: (email: string, password: string) => Promise<AuthResult>;
   signUp: (data: {
     name: string;
     email: string;
     phone: string;
     password: string;
-  }) => AuthResult;
+  }) => Promise<AuthResult>;
+  signInWithGoogle: (payload: {
+    credential?: string;
+    accessToken?: string;
+  }) => Promise<AuthResult>;
   updateProfile: (updated: AuthUser) => void;
   signOut: () => void;
 }
@@ -69,6 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
 
   useEffect(() => {
+    // 1. Hydrate from localStorage immediately
     try {
       const saved = window.localStorage.getItem(AUTH_STORAGE_KEY);
       if (saved) {
@@ -82,6 +89,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // ignore storage errors
     }
+
+    // 2. Verify live JWT session against Express backend if token exists
+    const token = getAuthToken();
+    if (token) {
+      apiRequest<{ user: AuthUser }>('/auth/me')
+        .then(({ user: serverUser }) => {
+          setUser(serverUser);
+          window.localStorage.setItem(
+            AUTH_STORAGE_KEY,
+            JSON.stringify(serverUser)
+          );
+        })
+        .catch(() => {
+          // keep local session if offline
+        });
+    }
   }, []);
 
   const persist = (next: AuthUser | null) => {
@@ -91,6 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(next));
       } else {
         window.localStorage.removeItem(AUTH_STORAGE_KEY);
+        setAuthToken(null);
       }
     } catch {
       // ignore storage errors
@@ -106,10 +130,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const signIn = (email: string, password: string): AuthResult => {
+  const signIn = async (
+    email: string,
+    password: string
+  ): Promise<AuthResult> => {
+    // Try live Express + MongoDB backend first
+    try {
+      const res = await apiRequest<{ token: string; user: AuthUser }>(
+        '/auth/login',
+        {
+          method: 'POST',
+          body: JSON.stringify({ email, password }),
+        }
+      );
+      setAuthToken(res.token);
+      persist(res.user);
+      return { ok: true, role: res.user.role };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '';
+      // If server responded with explicit 401/400 invalid credentials, return it
+      if (
+        message.includes('Invalid email or password') ||
+        message.includes('required')
+      ) {
+        return { ok: false, error: message };
+      }
+      // Otherwise backend is offline — graceful local fallback
+    }
+
     const cleanEmail = email.trim().toLowerCase();
 
-    // 1. Admin credential verification
     if (cleanEmail === ADMIN_EMAIL) {
       if (password !== ADMIN_PASSWORD) {
         return {
@@ -126,10 +176,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { ok: true, role: 'admin' };
     }
 
-    // 2. Check registered customer accounts (if registered, validate password)
     const accounts = readAccounts();
     const matched = accounts.find((a) => a.email.toLowerCase() === cleanEmail);
-
     if (matched) {
       if (matched.password !== password) {
         return {
@@ -147,7 +195,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { ok: true, role: 'customer' };
     }
 
-    // 3. Standard customer login fallback for any customer email
     const derivedName =
       cleanEmail
         .split('@')[0]
@@ -163,14 +210,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { ok: true, role: 'customer' };
   };
 
-  const signUp = (data: {
+  const signUp = async (data: {
     name: string;
     email: string;
     phone: string;
     password: string;
-  }): AuthResult => {
-    const cleanEmail = data.email.trim().toLowerCase();
+  }): Promise<AuthResult> => {
+    // Try live Express + MongoDB backend first
+    try {
+      const res = await apiRequest<{ token: string; user: AuthUser }>(
+        '/auth/register',
+        {
+          method: 'POST',
+          body: JSON.stringify(data),
+        }
+      );
+      setAuthToken(res.token);
+      persist(res.user);
+      return { ok: true, role: res.user.role };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '';
+      if (
+        message.includes('already exists') ||
+        message.includes('required')
+      ) {
+        return { ok: false, error: message };
+      }
+      // Offline fallback
+    }
 
+    const cleanEmail = data.email.trim().toLowerCase();
     if (cleanEmail === ADMIN_EMAIL) {
       return {
         ok: false,
@@ -211,12 +280,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       phone: newAccount.phone,
       role: 'customer',
     });
-
     return { ok: true, role: 'customer' };
+  };
+
+  const signInWithGoogle = async (payload: {
+    credential?: string;
+    accessToken?: string;
+  }): Promise<AuthResult> => {
+    try {
+      const res = await apiRequest<{ token: string; user: AuthUser }>(
+        '/auth/google',
+        {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        }
+      );
+      setAuthToken(res.token);
+      persist(res.user);
+      return { ok: true, role: res.user.role };
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Google sign-in failed. Please make sure the backend server is running.';
+      return { ok: false, error: message };
+    }
   };
 
   const updateProfile = (updated: AuthUser) => {
     persist(updated);
+    if (getAuthToken()) {
+      apiRequest('/auth/profile', {
+        method: 'PUT',
+        body: JSON.stringify(updated),
+      }).catch(() => {
+        // offline fallback already persisted locally
+      });
+    }
   };
 
   const signOut = () => {
@@ -225,7 +325,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, signIn, signUp, updateProfile, signOut }}
+      value={{ user, signIn, signUp, signInWithGoogle, updateProfile, signOut }}
     >
       {children}
     </AuthContext.Provider>

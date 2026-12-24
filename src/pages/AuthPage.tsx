@@ -14,6 +14,7 @@ import {
   User,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useGoogleLogin } from '@react-oauth/google';
 import GoldParticles from '@/components/common/GoldParticles';
 
 const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -24,7 +25,7 @@ interface AuthPageProps {
 
 export default function AuthPage({ initialMode }: AuthPageProps) {
   const navigate = useNavigate();
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, signInWithGoogle } = useAuth();
 
   const isLogin = initialMode === 'login';
 
@@ -37,8 +38,35 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
   const [rememberMe, setRememberMe] = useState(true);
   const [resetSent, setResetSent] = useState(false);
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleGoogleAuth = useGoogleLogin({
+    onSuccess: async (tokenResponse) => {
+      if (!tokenResponse.access_token) {
+        setError('Google did not return an access token.');
+        return;
+      }
+      setError('');
+      setSubmitting(true);
+      try {
+        const result = await signInWithGoogle({
+          accessToken: tokenResponse.access_token,
+        });
+        if (!result.ok) {
+          setError(result.error ?? 'Google sign-in failed.');
+          return;
+        }
+        navigate(result.role === 'admin' ? '/admin' : '/');
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    onError: () => {
+      setError('Google sign-in was cancelled or failed.');
+    },
+  });
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -47,37 +75,42 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
       return;
     }
 
-    if (!isLogin) {
-      if (!name.trim()) {
-        setError('Please enter your full name.');
-        return;
-      }
-      if (password.length < 6) {
-        setError('Password must be at least 6 characters long.');
-        return;
-      }
-      if (password !== confirmPassword) {
-        setError('Passwords do not match. Please check and try again.');
+    setSubmitting(true);
+    try {
+      if (!isLogin) {
+        if (!name.trim()) {
+          setError('Please enter your full name.');
+          return;
+        }
+        if (password.length < 6) {
+          setError('Password must be at least 6 characters long.');
+          return;
+        }
+        if (password !== confirmPassword) {
+          setError('Passwords do not match. Please check and try again.');
+          return;
+        }
+
+        const result = await signUp({ name, email, phone, password });
+        if (!result.ok) {
+          setError(result.error ?? 'Could not create account.');
+          return;
+        }
+        navigate('/');
         return;
       }
 
-      const result = signUp({ name, email, phone, password });
+      const result = await signIn(email, password);
       if (!result.ok) {
-        setError(result.error ?? 'Could not create account.');
+        setError(result.error ?? 'Invalid email or password.');
         return;
       }
-      navigate('/');
-      return;
-    }
 
-    const result = signIn(email, password);
-    if (!result.ok) {
-      setError(result.error ?? 'Invalid email or password.');
-      return;
+      // Automatically route based on credentials: Admin -> /admin, Customer -> /
+      navigate(result.role === 'admin' ? '/admin' : '/');
+    } finally {
+      setSubmitting(false);
     }
-
-    // Automatically route based on credentials: Admin -> /admin, Customer -> /
-    navigate(result.role === 'admin' ? '/admin' : '/');
   };
 
   const handleForgotPassword = () => {
@@ -467,12 +500,65 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
 
                   <button
                     type="submit"
-                    className="mt-2 w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#E8C57B] hover:bg-[#F3D797] active:scale-[0.99] py-3.5 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#0D0C0B] transition-all cursor-pointer shadow-[0_10px_30px_rgba(232,197,123,0.28)]"
+                    disabled={submitting}
+                    className="mt-2 w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#E8C57B] hover:bg-[#F3D797] disabled:opacity-60 active:scale-[0.99] py-3.5 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#0D0C0B] transition-all cursor-pointer shadow-[0_10px_30px_rgba(232,197,123,0.28)]"
                   >
-                    {isLogin ? 'Login to VELORIS' : 'Create Account'}
+                    {submitting
+                      ? 'Please wait...'
+                      : isLogin
+                        ? 'Login to VELORIS'
+                        : 'Create Account'}
                     <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
                   </button>
                 </form>
+
+                {/* Google OAuth Divider & Custom Luxury Button */}
+                <div className="mt-5">
+                  <div className="flex items-center gap-3 my-4">
+                    <div className="h-px flex-1 bg-white/[0.12]" />
+                    <span className="text-[10px] font-medium tracking-[0.22em] uppercase text-[#9E978D] whitespace-nowrap">
+                      Or continue with
+                    </span>
+                    <div className="h-px flex-1 bg-white/[0.12]" />
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => handleGoogleAuth()}
+                    className="group w-full inline-flex items-center justify-center gap-3 rounded-full bg-[#1A1A1E] hover:bg-[#232227] border border-white/[0.16] hover:border-[#E8C57B]/70 disabled:opacity-60 active:scale-[0.99] py-3.5 px-6 text-[11px] font-semibold tracking-[0.18em] uppercase text-[#FAF7F2] transition-all cursor-pointer shadow-[0_8px_24px_rgba(0,0,0,0.35)] hover:shadow-[0_10px_28px_rgba(232,197,123,0.14)]"
+                  >
+                    <svg
+                      className="w-4 h-4 shrink-0"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fill="#EA4335"
+                        d="M12 5.04c1.64 0 3.12.56 4.28 1.67l3.2-3.2C17.54 1.69 14.97.6 12 .6 7.45.6 3.53 3.21 1.62 7.01l3.74 2.9C6.24 7.12 8.88 5.04 12 5.04z"
+                      />
+                      <path
+                        fill="#4285F4"
+                        d="M23.49 12.27c0-.82-.07-1.61-.21-2.37H12v4.49h6.45c-.28 1.49-1.12 2.75-2.38 3.6l3.69 2.86c2.16-1.99 3.73-4.92 3.73-8.58z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.36 14.09a6.94 6.94 0 0 1-.37-2.09c0-.73.13-1.43.37-2.09L1.62 7.01A11.4 11.4 0 0 0 .6 12c0 1.84.44 3.58 1.02 4.99l3.74-2.9z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12 23.4c3.24 0 5.96-1.07 7.95-2.91l-3.69-2.86c-1.08.72-2.46 1.15-4.26 1.15-3.12 0-5.76-2.08-6.64-4.88l-3.74 2.9C3.53 20.79 7.45 23.4 12 23.4z"
+                      />
+                    </svg>
+                    <span>
+                      {isLogin ? 'Continue with Google' : 'Sign up with Google'}
+                    </span>
+                    <ArrowRight
+                      className="w-3.5 h-3.5 text-[#E8C57B] opacity-75 group-hover:translate-x-0.5 group-hover:opacity-100 transition-all"
+                      strokeWidth={2}
+                    />
+                  </button>
+                </div>
 
                 <p className="mt-6 text-center text-[13px] text-[#B5AEA4]">
                   {isLogin ? (
