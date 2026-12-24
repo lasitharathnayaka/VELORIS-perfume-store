@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ChevronDown, Search } from 'lucide-react';
-import { perfumes } from '@/data/perfumes';
+import { useStoreData } from '@/context/StoreDataContext';
 import CollectionCard from '@/components/product/CollectionCard';
 
 const filterCategories = ['ALL', 'WOODY', 'FLORAL', 'OUD', 'CITRUS', 'FRESH'] as const;
@@ -12,6 +12,7 @@ type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
 const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export default function ShopPage() {
+  const { perfumes } = useStoreData();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialFamily = (searchParams.get('family')?.toUpperCase() ?? 'ALL') as FilterCategory;
 
@@ -79,7 +80,7 @@ export default function ShopPage() {
     }
 
     return sorted;
-  }, [selectedCategory, searchQuery, sortBy]);
+  }, [perfumes, selectedCategory, searchQuery, sortBy]);
 
   return (
     <section className="min-h-screen bg-transparent text-[#FAF7F2] pt-32 pb-20">

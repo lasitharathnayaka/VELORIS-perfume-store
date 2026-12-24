@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Plus, ShoppingBag, X } from 'lucide-react';
-import { getPerfumeBySlug } from '@/services/productService';
-import { perfumes } from '@/data/perfumes';
+import { useStoreData } from '@/context/StoreDataContext';
 import { useCart } from '@/hooks/useCart';
 import { formatPrice } from '@/utils/formatPrice';
 import ScentNotesShowcase from '@/components/product/ScentNotesShowcase';
@@ -11,9 +10,10 @@ type AccordionKey = 'notes' | 'craftsmanship' | 'shipping';
 
 export default function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  const { perfumes } = useStoreData();
   const perfume =
-    (slug ? getPerfumeBySlug(slug) : undefined) ??
-    getPerfumeBySlug('velvet-rose') ??
+    (slug ? perfumes.find((p) => p.slug === slug) : undefined) ??
+    perfumes.find((p) => p.slug === 'velvet-rose') ??
     perfumes[0];
 
   const { addItem } = useCart();
@@ -166,9 +166,9 @@ export default function ProductDetailPage() {
                         isSelected
                           ? 'bg-[#221C13] border-[#E8C57B] text-[#E8C57B]'
                           : 'bg-[#1B1B1E] border-white/[0.16] text-[#D4CEC4] hover:border-white/[0.4] hover:text-[#FAF7F2]'
-                      }`}
+                      } ${!variant.inStock ? 'opacity-50' : ''}`}
                     >
-                      {variant.sizeMl}ML
+                      {variant.sizeMl}ML{!variant.inStock ? ' · Sold Out' : ''}
                     </button>
                   );
                 })}
@@ -179,11 +179,14 @@ export default function ProductDetailPage() {
             <div className="mt-7">
               <button
                 type="button"
+                disabled={activeVariant ? !activeVariant.inStock : false}
                 onClick={handleAddToBag}
-                className="inline-flex items-center justify-center gap-2.5 rounded-full bg-[#E8C57B] hover:bg-[#F3D797] active:scale-[0.98] px-9 py-4 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#0D0C0B] transition-all duration-300 shadow-[0_10px_32px_rgba(232,197,123,0.28)] cursor-pointer"
+                className="inline-flex items-center justify-center gap-2.5 rounded-full bg-[#E8C57B] hover:bg-[#F3D797] disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.98] px-9 py-4 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#0D0C0B] transition-all duration-300 shadow-[0_10px_32px_rgba(232,197,123,0.28)] cursor-pointer"
               >
                 <ShoppingBag className="w-4 h-4" strokeWidth={1.8} />
-                Add to Bag — {activeVariant ? formatPrice(activeVariant.price) : ''}
+                {activeVariant && !activeVariant.inStock
+                  ? 'Currently Out of Stock'
+                  : `Add to Bag — ${activeVariant ? formatPrice(activeVariant.price) : ''}`}
               </button>
               <p className="mt-3 text-[12px] text-[#A39C92]">
                 Includes a free 2ml sample vial &amp; free island-wide delivery.

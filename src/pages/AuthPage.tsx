@@ -59,18 +59,24 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
         setError('Passwords do not match. Please check and try again.');
         return;
       }
-      signUp({ name, email, phone });
-    } else {
-      signIn(email);
+
+      const result = signUp({ name, email, phone, password });
+      if (!result.ok) {
+        setError(result.error ?? 'Could not create account.');
+        return;
+      }
+      navigate('/');
+      return;
     }
 
-    // Redirect directly to the Home Page after Login / Sign Up
-    navigate('/');
-  };
+    const result = signIn(email, password);
+    if (!result.ok) {
+      setError(result.error ?? 'Invalid email or password.');
+      return;
+    }
 
-  const handleQuickDemo = () => {
-    signIn('kasun.perera@veloris.lk', 'Kasun Perera');
-    navigate('/');
+    // Automatically route based on credentials: Admin -> /admin, Customer -> /
+    navigate(result.role === 'admin' ? '/admin' : '/');
   };
 
   const handleForgotPassword = () => {
@@ -106,7 +112,6 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
         >
           {/* Left Column: Luxury Bottle Visual & Member Perks */}
           <div className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[#09090B] p-10 border-r border-white/[0.1]">
-            {/* Warm Ambient Studio Glow */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0"
@@ -116,7 +121,6 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
               }}
             />
 
-            {/* Top Brand Stamp */}
             <div className="relative z-10">
               <span className="font-serif text-[22px] font-medium tracking-[0.28em] uppercase text-[#FAF7F2]">
                 VELORIS
@@ -126,7 +130,6 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
               </span>
             </div>
 
-            {/* Studio Bottle Image */}
             <div className="relative z-10 my-6 flex items-center justify-center">
               <motion.img
                 key={isLogin ? 'login-bottle' : 'signup-bottle'}
@@ -149,7 +152,6 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
               />
             </div>
 
-            {/* Editorial Quote & Member Benefits */}
             <div className="relative z-10">
               <p className="font-serif text-[21px] italic font-light leading-snug text-[#FAF7F2]">
                 &ldquo;A signature scent is an unspoken memory worn on the
@@ -173,12 +175,13 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
             </div>
           </div>
 
-          {/* Right Column: Login / Sign Up Form */}
-          <div className="p-7 sm:p-10">
+          {/* Right Column: Clean Login / Sign Up Form */}
+          <div className="p-7 sm:p-10 flex flex-col justify-center">
             {/* Top Mode Switch Tabs */}
             <div className="grid grid-cols-2 rounded-full bg-[#1B1B1F] p-1 border border-white/[0.1] mb-7">
               <Link
                 to="/login"
+                onClick={() => setError('')}
                 className={`rounded-full py-2.5 text-center text-[11px] font-semibold tracking-[0.18em] uppercase transition-all ${
                   isLogin
                     ? 'bg-[#E8C57B] text-[#0D0C0B] shadow-xs'
@@ -189,6 +192,7 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
               </Link>
               <Link
                 to="/signup"
+                onClick={() => setError('')}
                 className={`rounded-full py-2.5 text-center text-[11px] font-semibold tracking-[0.18em] uppercase transition-all ${
                   !isLogin
                     ? 'bg-[#E8C57B] text-[#0D0C0B] shadow-xs'
@@ -205,7 +209,7 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.28, ease: LUXURY_EASE }}
+                transition={{ duration: 0.25, ease: LUXURY_EASE }}
               >
                 <p className="text-[11px] font-semibold tracking-[0.22em] uppercase text-[#E8C57B]">
                   {isLogin ? 'Welcome Back' : 'New Client Registration'}
@@ -215,7 +219,7 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
                 </h1>
                 <p className="mt-1.5 text-[13px] text-[#B5AEA4]">
                   {isLogin
-                    ? 'Enter your details below to access your VELORIS account.'
+                    ? 'Enter your email and password to continue.'
                     : 'Join VELORIS Colombo for seamless shopping across Sri Lanka.'}
                 </p>
 
@@ -407,23 +411,6 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
                     <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
                   </button>
                 </form>
-
-                {/* Quick Divider & Demo / Social Action */}
-                <div className="my-6 flex items-center gap-3">
-                  <span className="h-px flex-1 bg-white/[0.1]" />
-                  <span className="text-[10px] tracking-[0.18em] uppercase text-[#8E877D]">
-                    Or Quick Access
-                  </span>
-                  <span className="h-px flex-1 bg-white/[0.1]" />
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleQuickDemo}
-                  className="w-full rounded-full border border-white/[0.18] bg-[#1A1A1E] hover:border-[#E8C57B] hover:text-[#E8C57B] py-3 text-[11px] font-medium tracking-[0.16em] uppercase text-[#EAE5DC] transition-colors cursor-pointer"
-                >
-                  Continue with Demo Account (Kasun Perera)
-                </button>
 
                 <p className="mt-6 text-center text-[13px] text-[#B5AEA4]">
                   {isLogin ? (

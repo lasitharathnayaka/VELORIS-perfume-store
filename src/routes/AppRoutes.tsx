@@ -9,12 +9,14 @@ import JournalPage from '@/pages/JournalPage';
 import SupportPage from '@/pages/SupportPage';
 import AccountPage from '@/pages/AccountPage';
 import AuthPage from '@/pages/AuthPage';
+import AdminDashboardPage from '@/pages/AdminDashboardPage';
 import CheckoutPage from '@/pages/CheckoutPage';
 import PlaceholderPage from '@/pages/PlaceholderPage';
 
 export default function AppRoutes() {
   return (
     <Routes>
+      <Route path="/admin" element={<AdminDashboardPage />} />
       <Route path="/checkout" element={<CheckoutPage />} />
       <Route element={<MainLayout />}>
         <Route path="/" element={<HomePage />} />

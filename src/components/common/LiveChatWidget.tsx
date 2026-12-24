@@ -1,16 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { MessageCircle, Send, Sparkles, X } from 'lucide-react';
+import { useStoreData } from '@/context/StoreDataContext';
 
 const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-const CHAT_STORAGE_KEY = 'veloris_live_chat_messages';
-
-interface ChatMessage {
-  id: string;
-  sender: 'admin' | 'customer';
-  text: string;
-  time: string;
-}
 
 const quickPrompts = [
   'Recommend a perfume',
@@ -51,37 +44,16 @@ function getAutomatedAdminReply(input: string): string {
     return 'Our Eau de Parfum bottles come in 30ml (from Rs. 7,500), 50ml (from Rs. 12,500), and 100ml (from Rs. 17,900).';
   }
 
-  return "Thanks for your message! I've forwarded this directly to our Colombo studio admin — a team member will reply right here (or via WhatsApp at +94 11 268 4500) shortly.";
+  return "Thanks for your message! I've forwarded this directly to our Colombo studio admin — you can see live admin replies right here in this chat.";
 }
 
-const initialWelcome: ChatMessage[] = [
-  {
-    id: 'welcome-1',
-    sender: 'admin',
-    text: 'Welcome to VELORIS Colombo! How can our team help you choose or track a perfume today?',
-    time: getTimeLabel(),
-  },
-];
-
 export default function LiveChatWidget() {
+  const { chatMessages, appendChatMessage } = useStoreData();
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>(initialWelcome);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(CHAT_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as ChatMessage[];
-        if (parsed.length > 0) setMessages(parsed);
-      }
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
 
   useEffect(() => {
     const handleOpenEvent = () => {
@@ -98,42 +70,29 @@ export default function LiveChatWidget() {
       setUnreadCount(0);
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [messages, isTyping, isOpen]);
-
-  const persistMessages = (next: ChatMessage[]) => {
-    setMessages(next);
-    try {
-      window.localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // ignore storage errors
-    }
-  };
+  }, [chatMessages, isTyping, isOpen]);
 
   const sendCustomerMessage = (text: string) => {
     const trimmed = text.trim();
     if (!trimmed) return;
 
-    const customerMsg: ChatMessage = {
+    appendChatMessage({
       id: `msg-${Date.now()}`,
       sender: 'customer',
       text: trimmed,
       time: getTimeLabel(),
-    };
-
-    const withCustomer = [...messages, customerMsg];
-    persistMessages(withCustomer);
+    });
     setInput('');
     setIsTyping(true);
 
     window.setTimeout(() => {
-      const adminMsg: ChatMessage = {
+      setIsTyping(false);
+      appendChatMessage({
         id: `reply-${Date.now()}`,
         sender: 'admin',
         text: getAutomatedAdminReply(trimmed),
         time: getTimeLabel(),
-      };
-      setIsTyping(false);
-      persistMessages([...withCustomer, adminMsg]);
+      });
       setIsOpen((currentlyOpen) => {
         if (!currentlyOpen) setUnreadCount((c) => c + 1);
         return currentlyOpen;
@@ -148,7 +107,6 @@ export default function LiveChatWidget() {
 
   return (
     <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end">
-      {/* Chat Window */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -160,7 +118,6 @@ export default function LiveChatWidget() {
             transition={{ duration: 0.28, ease: LUXURY_EASE }}
             className="mb-3.5 flex h-[470px] max-h-[75vh] w-[calc(100vw-2.5rem)] max-w-[370px] flex-col overflow-hidden rounded-2xl bg-[#121215]/96 backdrop-blur-xl border border-white/[0.16] shadow-[0_24px_70px_rgba(0,0,0,0.85)]"
           >
-            {/* Header */}
             <div className="flex items-center justify-between border-b border-white/[0.12] bg-[#181614] px-5 py-4">
               <div className="flex items-center gap-3">
                 <div className="relative flex h-9 w-9 items-center justify-center rounded-full bg-[#E8C57B]/15 border border-[#E8C57B]/45 text-[#E8C57B]">
@@ -187,9 +144,8 @@ export default function LiveChatWidget() {
               </button>
             </div>
 
-            {/* Messages Thread */}
             <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3.5">
-              {messages.map((msg) => {
+              {chatMessages.map((msg) => {
                 const isCustomer = msg.sender === 'customer';
                 return (
                   <div
@@ -227,7 +183,6 @@ export default function LiveChatWidget() {
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Quick Prompt Chips */}
             <div className="flex gap-1.5 overflow-x-auto px-4 pb-2.5 pt-1 no-scrollbar">
               {quickPrompts.map((prompt) => (
                 <button
@@ -241,7 +196,6 @@ export default function LiveChatWidget() {
               ))}
             </div>
 
-            {/* Input Bar */}
             <form
               onSubmit={handleSubmit}
               className="flex items-center gap-2 border-t border-white/[0.12] bg-[#0E0E11] px-3.5 py-3"
@@ -266,7 +220,6 @@ export default function LiveChatWidget() {
         )}
       </AnimatePresence>
 
-      {/* Floating Launcher Pill */}
       <button
         type="button"
         onClick={() => {

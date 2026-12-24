@@ -3,104 +3,20 @@ import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Clock, X } from 'lucide-react';
 import Tilt3D from '@/components/common/Tilt3D';
+import { useStoreData } from '@/context/StoreDataContext';
+import type { AdminJournalArticle } from '@/types/admin';
 
 const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-interface JournalArticle {
-  id: string;
-  category: string;
-  title: string;
-  excerpt: string;
-  readTime: string;
-  date: string;
-  image: string;
-  featured?: boolean;
-  recommendedSlug: string;
-  recommendedName: string;
-  paragraphs: string[];
-}
-
-const articles: JournalArticle[] = [
-  {
-    id: 'tropical-longevity',
-    category: 'Scent Care',
-    title: "How to Make Perfume Last Longer in Sri Lanka's Warm Climate",
-    excerpt:
-      'Heat and humidity cause lighter notes to evaporate faster. Learn five simple habits to keep your fragrance fresh from morning to evening.',
-    readTime: '3 min read',
-    date: 'December 2026',
-    image: '/images/hero-bottle.jpg',
-    featured: true,
-    recommendedSlug: 'midnight-oud',
-    recommendedName: 'Midnight Oud',
-    paragraphs: [
-      "In Sri Lanka's warm coastal climate, higher temperatures accelerate how quickly perfume evaporates from your skin. Choosing an Eau de Parfum (EDP) with a rich base of woods, amber, or musk makes an immediate difference in longevity.",
-      'Always apply fragrance right after a shower onto lightly moisturised skin. Dry skin absorbs perfume rapidly, whereas an unscented lotion creates a smooth barrier that holds scent molecules for hours longer.',
-      'Spray directly onto pulse points — wrists, neck, and behind the ears — without rubbing your wrists together. Rubbing generates friction heat that breaks down delicate top notes within minutes.',
-      'For humid afternoons in Colombo, one light mist on your clothing collar or scarf (from 20cm away) helps carry the fragrance trail well into the evening.',
-    ],
-  },
-  {
-    id: 'understanding-notes',
-    category: 'Perfume Guide',
-    title: 'Understanding Top, Heart, and Base Notes — A Simple Guide',
-    excerpt:
-      'Why does a perfume smell different after two hours? Discover how the three layers of a fragrance unfold on your skin.',
-    readTime: '4 min read',
-    date: 'December 2026',
-    image: '/images/rose-dobsidienne.jpg',
-    recommendedSlug: 'velvet-rose',
-    recommendedName: 'Velvet Rose',
-    paragraphs: [
-      'Every fine perfume is built in three stages, often called the fragrance pyramid. This structure is what gives a luxury scent depth instead of smelling flat from start to finish.',
-      'Top notes are your first impression — bright citrus, bergamot, or crisp spice that greet you immediately and last around 15 to 30 minutes.',
-      'Heart notes form the true character of the perfume, appearing as the top notes settle. Damask rose, iris, saffron, and jasmine typically sit here for three to five hours.',
-      'Base notes provide lasting warmth and depth. Oud, sandalwood, amber, vanilla, and white musk cling gently to skin and fabric for 10 hours or more.',
-    ],
-  },
-  {
-    id: 'occasion-scent-guide',
-    category: 'Style Guide',
-    title: 'Choosing the Right Perfume: Office, Evenings & Weddings',
-    excerpt:
-      'From crisp daytime citrus for work to bold smoked oud for formal celebrations, match your fragrance to the moment.',
-    readTime: '3 min read',
-    date: 'November 2026',
-    image: '/images/neroli-blanc.jpg',
-    recommendedSlug: 'white-neroli',
-    recommendedName: 'White Neroli',
-    paragraphs: [
-      'Just like tailoring your outfit for the occasion, rotating two or three perfumes lets you match the mood and setting effortlessly.',
-      'For office wear and daytime meetings, choose clean, breathable scents with bitter orange, bergamot, or powdery iris. White Neroli and Silver Iris feel refined without overwhelming close spaces.',
-      'For evening dinners and weddings, deeper woody and amber profiles shine. Midnight Oud and Velvet Rose project a warm, memorable trail that pairs naturally with formal attire.',
-    ],
-  },
-  {
-    id: 'inside-colombo-studio',
-    category: 'Our Story',
-    title: 'Inside VELORIS Colombo: Blending Ceylon Spice & Global Botanicals',
-    excerpt:
-      'Step inside our Colombo 07 studio to see how we slow-age small batches of Eau de Parfum for clarity, balance, and strength.',
-    readTime: '4 min read',
-    date: 'November 2026',
-    image: '/images/ambre-solaire.jpg',
-    recommendedSlug: 'golden-amber',
-    recommendedName: 'Golden Amber',
-    paragraphs: [
-      'At VELORIS, every batch begins in our Colombo studio with carefully sourced raw ingredients — from aromatic Ceylon cinnamon and cardamom to Damask rose and aged oud.',
-      'Rather than rushing bottles to shelves, each blend is slow-aged for eight weeks in temperature-controlled dark vessels. This resting period allows the oils and alcohol to marry smoothly, removing any sharp edge.',
-      'The result is a balanced 22% Eau de Parfum designed to perform beautifully in both tropical daytime warmth and air-conditioned evening spaces.',
-    ],
-  },
-];
-
 export default function JournalPage() {
-  const [activeArticle, setActiveArticle] = useState<JournalArticle | null>(
-    null
-  );
+  const { articles } = useStoreData();
+  const [activeArticle, setActiveArticle] =
+    useState<AdminJournalArticle | null>(null);
 
-  const featuredArticle = articles[0];
-  const secondaryArticles = articles.slice(1);
+  const featuredArticle = articles.find((a) => a.featured) ?? articles[0];
+  const secondaryArticles = articles.filter(
+    (a) => a.id !== featuredArticle?.id
+  );
 
   useEffect(() => {
     if (!activeArticle) return;
@@ -134,6 +50,7 @@ export default function JournalPage() {
         </motion.div>
 
         {/* Featured Story Card */}
+        {featuredArticle && (
         <motion.article
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
@@ -176,6 +93,7 @@ export default function JournalPage() {
             </span>
           </div>
         </motion.article>
+        )}
 
         {/* 3-Column Articles Grid */}
         <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">

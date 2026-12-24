@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, Lock } from 'lucide-react';
+import { ArrowLeft, Check, Lock, Tag } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
-import { perfumes } from '@/data/perfumes';
+import { useStoreData } from '@/context/StoreDataContext';
 import { formatPrice } from '@/utils/formatPrice';
 import type { CartItem } from '@/types';
 
@@ -16,24 +16,31 @@ const stepLabels: { step: CheckoutStep; number: string; label: string }[] = [
   { step: 4, number: '04', label: 'CONFIRMATION' },
 ];
 
-const fallbackPreviewItems: CartItem[] = [
-  {
-    perfume: perfumes.find((p) => p.slug === 'velvet-rose') ?? perfumes[0],
-    sizeMl: 50,
-    unitPrice: 16500,
-    quantity: 1,
-  },
-  {
-    perfume: perfumes.find((p) => p.slug === 'midnight-oud') ?? perfumes[0],
-    sizeMl: 50,
-    unitPrice: 15500,
-    quantity: 1,
-  },
-];
-
 export default function CheckoutPage() {
   const navigate = useNavigate();
   const { items, subtotal, openDrawer, clearCart } = useCart();
+  const {
+    perfumes,
+    promoCodes,
+    settings,
+    addOrder,
+    incrementPromoUsage,
+  } = useStoreData();
+
+  const fallbackPreviewItems: CartItem[] = [
+    {
+      perfume: perfumes.find((p) => p.slug === 'velvet-rose') ?? perfumes[0],
+      sizeMl: 50,
+      unitPrice: 16500,
+      quantity: 1,
+    },
+    {
+      perfume: perfumes.find((p) => p.slug === 'midnight-oud') ?? perfumes[0],
+      sizeMl: 50,
+      unitPrice: 15500,
+      quantity: 1,
+    },
+  ];
 
   const [step, setStep] = useState<CheckoutStep>(1);
   const [fullName, setFullName] = useState('Kasun Perera');
@@ -47,6 +54,9 @@ export default function CheckoutPage() {
   const [cardNumber, setCardNumber] = useState('4532 •••• •••• 8914');
   const [expiry, setExpiry] = useState('09 / 29');
   const [cvc, setCvc] = useState('842');
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(null);
+  const [promoMessage, setPromoMessage] = useState('');
   const [confirmedSnapshot, setConfirmedSnapshot] = useState<{
     items: CartItem[];
     total: number;
@@ -65,11 +75,47 @@ export default function CheckoutPage() {
       ? subtotal
       : displayItems.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
 
-  const deliveryCost = deliveryMethod === 'express' ? 1200 : 0;
+  const deliveryCost =
+    deliveryMethod === 'express' ? settings.expressDeliveryFee : 0;
+
+  const matchedPromo = appliedPromoCode
+    ? promoCodes.find(
+        (p) => p.active && p.code.toUpperCase() === appliedPromoCode.toUpperCase()
+      )
+    : undefined;
+
+  const discountAmount = matchedPromo
+    ? matchedPromo.type === 'percentage'
+      ? Math.round((baseSubtotal * matchedPromo.value) / 100)
+      : matchedPromo.value
+    : 0;
+
   const total =
     step === 4 && confirmedSnapshot
       ? confirmedSnapshot.total
-      : baseSubtotal + deliveryCost;
+      : Math.max(0, baseSubtotal - discountAmount) + deliveryCost;
+
+  const handleApplyPromo = () => {
+    const code = promoInput.trim().toUpperCase();
+    if (!code) return;
+    const found = promoCodes.find(
+      (p) => p.active && p.code.toUpperCase() === code
+    );
+    if (!found) {
+      setPromoMessage('Invalid or inactive promo code.');
+      setAppliedPromoCode(null);
+      return;
+    }
+    if (baseSubtotal < found.minOrder) {
+      setPromoMessage(
+        `Minimum order of ${formatPrice(found.minOrder)} required for ${found.code}.`
+      );
+      setAppliedPromoCode(null);
+      return;
+    }
+    setAppliedPromoCode(found.code);
+    setPromoMessage(`Applied ${found.code}: ${found.description}`);
+  };
 
   const handleReturnToBag = () => {
     navigate('/collections');
@@ -89,7 +135,7 @@ export default function CheckoutPage() {
   const handlePaymentSubmit = (e: FormEvent) => {
     e.preventDefault();
     const orderId = `VL-2026-${Math.floor(1000 + Math.random() * 9000)}`;
-    const finalTotal = baseSubtotal + deliveryCost;
+    const finalTotal = Math.max(0, baseSubtotal - discountAmount) + deliveryCost;
 
     setConfirmedSnapshot({
       items: displayItems,
@@ -97,35 +143,35 @@ export default function CheckoutPage() {
       orderId,
     });
 
-    try {
-      const existingRaw = window.localStorage.getItem('veloris_orders');
-      const existing = existingRaw ? (JSON.parse(existingRaw) as unknown[]) : [];
-      const storedOrder = {
-        id: orderId,
-        date: new Date().toLocaleDateString('en-GB', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-        }),
-        status: 'Processing',
-        total: finalTotal,
-        address: `${street}, ${city}`,
-        items: displayItems.map((i) => ({
-          slug: i.perfume.slug,
-          name: i.perfume.name,
-          image: i.perfume.images[0],
-          sizeMl: i.sizeMl,
-          unitPrice: i.unitPrice,
-          quantity: i.quantity,
-        })),
-      };
-      window.localStorage.setItem(
-        'veloris_orders',
-        JSON.stringify([storedOrder, ...existing].slice(0, 10))
-      );
-    } catch {
-      // ignore storage errors
+    if (appliedPromoCode) {
+      incrementPromoUsage(appliedPromoCode);
     }
+
+    addOrder({
+      id: orderId,
+      customerName: fullName.trim() || 'VELORIS Client',
+      customerEmail: email.trim(),
+      date: new Date().toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }),
+      status: 'Processing',
+      subtotal: baseSubtotal,
+      discountAmount,
+      promoCode: appliedPromoCode ?? undefined,
+      deliveryFee: deliveryCost,
+      total: finalTotal,
+      address: `${street}, ${city}`,
+      items: displayItems.map((i) => ({
+        slug: i.perfume.slug,
+        name: i.perfume.name,
+        image: i.perfume.images[0],
+        sizeMl: i.sizeMl,
+        unitPrice: i.unitPrice,
+        quantity: i.quantity,
+      })),
+    });
 
     clearCart();
     setStep(4);
@@ -563,7 +609,50 @@ export default function CheckoutPage() {
 
             <div className="my-6 border-t border-white/[0.12]" />
 
+            {/* Promo Code Box */}
+            {step !== 4 && (
+              <div className="mb-6">
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Tag
+                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#8E877D]"
+                      strokeWidth={1.7}
+                    />
+                    <input
+                      type="text"
+                      value={promoInput}
+                      onChange={(e) => setPromoInput(e.target.value)}
+                      placeholder="Promo code (e.g. VELORIS10)"
+                      className="w-full rounded-md bg-[#1B1B1E] border border-white/[0.14] focus:border-[#E8C57B] pl-9 pr-3 py-2 text-[12px] uppercase text-[#FAF7F2] placeholder:normal-case placeholder:text-[#8E877D] outline-none"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleApplyPromo}
+                    className="rounded-md bg-[#1F1A13] border border-[#E8C57B]/50 hover:bg-[#E8C57B] hover:text-[#0D0C0B] px-3.5 py-2 text-[10px] font-semibold tracking-[0.16em] uppercase text-[#E8C57B] transition-colors cursor-pointer"
+                  >
+                    Apply
+                  </button>
+                </div>
+                {promoMessage && (
+                  <p
+                    className={`mt-1.5 text-[11px] ${
+                      appliedPromoCode ? 'text-[#E8C57B]' : 'text-red-300'
+                    }`}
+                  >
+                    {promoMessage}
+                  </p>
+                )}
+              </div>
+            )}
+
             <div className="space-y-3 text-[13px]">
+              {discountAmount > 0 && (
+                <div className="flex items-center justify-between text-[#E8C57B]">
+                  <span>Discount ({appliedPromoCode})</span>
+                  <span>− {formatPrice(discountAmount)}</span>
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <span className="text-[#C9C3B9]">Free 2ml Sample</span>
                 <span className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#E8C57B]">

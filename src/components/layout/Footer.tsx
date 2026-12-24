@@ -13,6 +13,7 @@ const conciergeLinks = [
   { label: 'Login / Sign Up', to: '/login' },
   { label: 'My Account', to: '/account' },
   { label: 'Customer Support', to: '/support' },
+  { label: 'Admin Portal', to: '/admin' },
   { label: 'Privacy Policy', to: '/privacy' },
 ];
 
