@@ -5,7 +5,6 @@ import {
   Camera,
   Check,
   Heart,
-  LogOut,
   MapPin,
   MessageSquare,
   Package,
@@ -26,7 +25,7 @@ type AccountTab = 'orders' | 'wishlist' | 'addresses' | 'support' | 'profile';
 
 export default function AccountPage() {
   const { addItem } = useCart();
-  const { user, updateProfile, toggleSavedPerfume, signOut } = useAuth();
+  const { user, updateProfile, toggleSavedPerfume } = useAuth();
   const { perfumes, orders, tickets } = useStoreData();
   const navigate = useNavigate();
 
@@ -103,11 +102,6 @@ export default function AccountPage() {
     updateProfile(profileForm);
     setSavedNotice(true);
     window.setTimeout(() => setSavedNotice(false), 2200);
-  };
-
-  const handleSignOut = () => {
-    signOut();
-    navigate('/');
   };
 
   const handleRemoveWishlist = (slug: string) => {
@@ -213,15 +207,6 @@ export default function AccountPage() {
               </p>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full border border-white/[0.18] bg-[#1B1B1E] hover:border-[#E8C57B] hover:text-[#E8C57B] px-5 py-2.5 text-[11px] font-medium tracking-[0.16em] uppercase text-[#D4CEC4] transition-colors cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" strokeWidth={1.8} />
-            Sign Out
-          </button>
         </motion.div>
 
         {/* Dashboard Sidebar + Main Panel */}

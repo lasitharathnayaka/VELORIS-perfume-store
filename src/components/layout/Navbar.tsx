@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
+import { LogOut, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import { useAuth } from '@/context/AuthContext';
 import { useStoreData } from '@/context/StoreDataContext';
@@ -19,7 +19,7 @@ export default function Navbar() {
   const [searchQuery, setSearchQuery] = useState('');
   const [scrolled, setScrolled] = useState(false);
   const { totalCount, openDrawer } = useCart();
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const { perfumes, settings, promoCodes } = useStoreData();
   const latestPromo = promoCodes.find((p) => p.active);
   const navigate = useNavigate();
@@ -160,30 +160,46 @@ export default function Navbar() {
             </button>
 
             {user ? (
-              <NavLink
-                to={user.role === 'admin' ? '/admin' : '/account'}
-                aria-label={user.role === 'admin' ? 'Admin Dashboard' : 'Account'}
-                className={({ isActive }) =>
-                  `inline-flex items-center gap-2 rounded-full border px-3 py-1.5 transition-all duration-200 ${
-                    isActive
-                      ? 'border-[#E8C57B] bg-[#E8C57B]/15 text-[#E8C57B]'
-                      : 'border-white/[0.16] bg-white/[0.04] text-[#FAF7F2] hover:border-[#E8C57B]/70 hover:text-[#E8C57B]'
-                  }`
-                }
-              >
-                {user.avatar ? (
-                  <img
-                    src={user.avatar}
-                    alt={user.name}
-                    className="h-5 w-5 rounded-full object-cover border border-[#E8C57B]/50"
-                  />
-                ) : (
-                  <User className="w-[14px] h-[14px] text-[#E8C57B]" strokeWidth={1.8} />
-                )}
-                <span className="hidden lg:inline text-[10px] font-medium tracking-[0.16em] uppercase">
-                  {user.role === 'admin' ? 'Admin' : user.name.split(' ')[0]}
-                </span>
-              </NavLink>
+              <div className="flex items-center gap-2">
+                <NavLink
+                  to={user.role === 'admin' ? '/admin' : '/account'}
+                  aria-label={user.role === 'admin' ? 'Admin Dashboard' : 'Account'}
+                  className={({ isActive }) =>
+                    `inline-flex items-center gap-2 rounded-full border px-3 py-1.5 transition-all duration-200 ${
+                      isActive
+                        ? 'border-[#E8C57B] bg-[#E8C57B]/15 text-[#E8C57B]'
+                        : 'border-white/[0.16] bg-white/[0.04] text-[#FAF7F2] hover:border-[#E8C57B]/70 hover:text-[#E8C57B]'
+                    }`
+                  }
+                >
+                  {user.avatar ? (
+                    <img
+                      src={user.avatar}
+                      alt={user.name}
+                      className="h-5 w-5 rounded-full object-cover border border-[#E8C57B]/50"
+                    />
+                  ) : (
+                    <User className="w-[14px] h-[14px] text-[#E8C57B]" strokeWidth={1.8} />
+                  )}
+                  <span className="hidden lg:inline text-[10px] font-medium tracking-[0.16em] uppercase">
+                    {user.role === 'admin' ? 'Admin' : user.name.split(' ')[0]}
+                  </span>
+                </NavLink>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    signOut();
+                    navigate('/');
+                  }}
+                  title="Sign Out"
+                  aria-label="Sign Out"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.16] bg-white/[0.04] hover:border-[#E8C57B]/70 hover:text-[#E8C57B] px-3 py-2 text-[10px] font-medium tracking-[0.16em] uppercase text-[#D4CEC4] transition-all duration-200 cursor-pointer"
+                >
+                  <LogOut className="w-[13px] h-[13px]" strokeWidth={1.8} />
+                  <span className="hidden xl:inline">Sign Out</span>
+                </button>
+              </div>
             ) : (
               <NavLink
                 to="/login"
