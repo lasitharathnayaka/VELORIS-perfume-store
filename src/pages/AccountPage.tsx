@@ -13,102 +13,29 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
-import { perfumes } from '@/data/perfumes';
 import { useCart } from '@/hooks/useCart';
 import { useAuth, type AuthUser } from '@/context/AuthContext';
+import { useStoreData } from '@/context/StoreDataContext';
+import type { AdminOrder } from '@/types/admin';
 import { formatPrice } from '@/utils/formatPrice';
 
 const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-const ORDERS_STORAGE_KEY = 'veloris_orders';
 const WISHLIST_STORAGE_KEY = 'veloris_wishlist';
-const SUPPORT_STORAGE_KEY = 'veloris_support_tickets';
 
 type AccountTab = 'orders' | 'wishlist' | 'addresses' | 'support' | 'profile';
-
-export interface StoredOrderItem {
-  slug: string;
-  name: string;
-  image: string;
-  sizeMl: number;
-  unitPrice: number;
-  quantity: number;
-}
-
-export interface StoredOrder {
-  id: string;
-  date: string;
-  status: 'Processing' | 'Dispatched' | 'Delivered';
-  total: number;
-  address: string;
-  items: StoredOrderItem[];
-}
-
-interface StoredTicket {
-  id: string;
-  topic: string;
-  message: string;
-  createdAt: string;
-  status: string;
-}
-
-const sampleOrders: StoredOrder[] = [
-  {
-    id: 'VL-2026-7314',
-    date: '18 Dec 2026',
-    status: 'Delivered',
-    total: 32000,
-    address: '42 Ward Place, Cinnamon Gardens, Colombo 07',
-    items: [
-      {
-        slug: 'velvet-rose',
-        name: 'Velvet Rose',
-        image: '/images/rose-dobsidienne.jpg',
-        sizeMl: 50,
-        unitPrice: 16500,
-        quantity: 1,
-      },
-      {
-        slug: 'midnight-oud',
-        name: 'Midnight Oud',
-        image: '/images/oud-nocturne.jpg',
-        sizeMl: 50,
-        unitPrice: 15500,
-        quantity: 1,
-      },
-    ],
-  },
-  {
-    id: 'VL-2026-5190',
-    date: '02 Nov 2026',
-    status: 'Delivered',
-    total: 12500,
-    address: '42 Ward Place, Cinnamon Gardens, Colombo 07',
-    items: [
-      {
-        slug: 'white-neroli',
-        name: 'White Neroli',
-        image: '/images/neroli-blanc.jpg',
-        sizeMl: 50,
-        unitPrice: 12500,
-        quantity: 1,
-      },
-    ],
-  },
-];
 
 const defaultWishlistSlugs = ['velvet-rose', 'midnight-oud', 'golden-amber'];
 
 export default function AccountPage() {
   const { addItem } = useCart();
   const { user, updateProfile, signOut } = useAuth();
+  const { perfumes, orders, tickets } = useStoreData();
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState<AccountTab>('orders');
-  const [orders, setOrders] = useState<StoredOrder[]>(sampleOrders);
   const [wishlistSlugs, setWishlistSlugs] =
     useState<string[]>(defaultWishlistSlugs);
-  const [tickets, setTickets] = useState<StoredTicket[]>([]);
   const [savedNotice, setSavedNotice] = useState(false);
 
   const [profileForm, setProfileForm] = useState<AuthUser>(
@@ -116,6 +43,7 @@ export default function AccountPage() {
       name: '',
       email: '',
       phone: '',
+      role: 'customer',
       preferredFamily: 'Oud & Warm Woods',
       street: '',
       city: '',
@@ -129,20 +57,9 @@ export default function AccountPage() {
 
   useEffect(() => {
     try {
-      const savedOrders = window.localStorage.getItem(ORDERS_STORAGE_KEY);
-      if (savedOrders) {
-        const parsedOrders = JSON.parse(savedOrders) as StoredOrder[];
-        setOrders([...parsedOrders, ...sampleOrders]);
-      }
-
       const savedWishlist = window.localStorage.getItem(WISHLIST_STORAGE_KEY);
       if (savedWishlist) {
         setWishlistSlugs(JSON.parse(savedWishlist) as string[]);
-      }
-
-      const savedTickets = window.localStorage.getItem(SUPPORT_STORAGE_KEY);
-      if (savedTickets) {
-        setTickets(JSON.parse(savedTickets) as StoredTicket[]);
       }
     } catch {
       // ignore localStorage errors
@@ -187,7 +104,7 @@ export default function AccountPage() {
     }
   };
 
-  const handleReorder = (order: StoredOrder) => {
+  const handleReorder = (order: AdminOrder) => {
     order.items.forEach((item) => {
       const found = perfumes.find((p) => p.slug === item.slug);
       if (found) {
@@ -674,6 +591,17 @@ export default function AccountPage() {
                           <p className="mt-2.5 text-[13px] text-[#D4CEC4]">
                             {ticket.message}
                           </p>
+                          {ticket.adminReply && (
+                            <div className="mt-3 rounded-md bg-[#1D1812] border border-[#E8C57B]/35 p-3 text-[12.5px]">
+                              <p className="text-[10px] font-semibold tracking-[0.16em] uppercase text-[#E8C57B]">
+                                VELORIS Admin Reply{' '}
+                                {ticket.repliedAt ? `· ${ticket.repliedAt}` : ''}
+                              </p>
+                              <p className="mt-1 text-[#EAE5DC]">
+                                {ticket.adminReply}
+                              </p>
+                            </div>
+                          )}
                           <p className="mt-2 text-[11px] text-[#8E877D]">
                             Sent {ticket.createdAt}
                           </p>

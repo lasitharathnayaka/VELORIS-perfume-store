@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useCart } from '@/hooks/useCart';
 import { useAuth } from '@/context/AuthContext';
-import { perfumes } from '@/data/perfumes';
+import { useStoreData } from '@/context/StoreDataContext';
 
 const navLinks = [
   { label: 'Shop', to: '/shop' },
@@ -20,6 +20,7 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const { totalCount, openDrawer } = useCart();
   const { user } = useAuth();
+  const { perfumes, settings } = useStoreData();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -55,9 +56,9 @@ export default function Navbar() {
         }`}
       >
         <div className="mx-auto max-w-[1440px] px-6 h-8 flex items-center justify-center gap-3 text-[10px] font-medium tracking-[0.22em] uppercase text-[#D4CEC4]">
-          <span>Free 2ml Sample</span>
+          <span>{settings.announcementLeft}</span>
           <span className="text-[#E8C57B] text-[8px]">◆</span>
-          <span className="hidden sm:inline">Free Island-Wide Delivery Across Sri Lanka</span>
+          <span className="hidden sm:inline">{settings.announcementRight}</span>
           <span className="sm:hidden">Free Island-Wide Delivery</span>
         </div>
       </div>
@@ -148,8 +149,8 @@ export default function Navbar() {
 
             {user ? (
               <NavLink
-                to="/account"
-                aria-label="Account"
+                to={user.role === 'admin' ? '/admin' : '/account'}
+                aria-label={user.role === 'admin' ? 'Admin Dashboard' : 'Account'}
                 className={({ isActive }) =>
                   `inline-flex items-center gap-2 rounded-full border px-3 py-1.5 transition-all duration-200 ${
                     isActive
@@ -160,7 +161,7 @@ export default function Navbar() {
               >
                 <User className="w-[14px] h-[14px] text-[#E8C57B]" strokeWidth={1.8} />
                 <span className="hidden lg:inline text-[10px] font-medium tracking-[0.16em] uppercase">
-                  {user.name.split(' ')[0]}
+                  {user.role === 'admin' ? 'Admin' : user.name.split(' ')[0]}
                 </span>
               </NavLink>
             ) : (

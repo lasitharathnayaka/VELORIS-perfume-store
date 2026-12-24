@@ -1,10 +1,11 @@
 import { motion } from 'framer-motion';
-import { perfumes } from '@/data/perfumes';
+import { useStoreData } from '@/context/StoreDataContext';
 import ProductCard from '@/components/product/ProductCard';
 
 const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export default function CuratedSignatures() {
+  const { perfumes } = useStoreData();
   const featuredPerfumes = perfumes.filter((item) => item.featured);
 
   return (

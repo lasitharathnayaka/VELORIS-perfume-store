@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import {
   Check,
@@ -11,22 +11,10 @@ import {
   Send,
   X,
 } from 'lucide-react';
+import { useStoreData } from '@/context/StoreDataContext';
+import type { AdminSupportTicket } from '@/types/admin';
 
 const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-
-interface SupportTicket {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  topic: string;
-  orderNumber?: string;
-  message: string;
-  createdAt: string;
-  status: 'Sent to Admin';
-}
-
-const STORAGE_KEY = 'veloris_support_tickets';
 
 const faqs = [
   {
@@ -44,32 +32,22 @@ const faqs = [
 ];
 
 export default function SupportPage() {
+  const { tickets, addTicket, settings } = useStoreData();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [topic, setTopic] = useState('Perfume Recommendation');
   const [orderNumber, setOrderNumber] = useState('');
   const [message, setMessage] = useState('');
-  const [submittedTicket, setSubmittedTicket] = useState<SupportTicket | null>(
-    null
-  );
-  const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  const [submittedTicket, setSubmittedTicket] =
+    useState<AdminSupportTicket | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) setTickets(JSON.parse(saved) as SupportTicket[]);
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim() || !message.trim()) return;
 
-    const newTicket: SupportTicket = {
+    const newTicket: AdminSupportTicket = {
       id: `SUP-2026-${Math.floor(1000 + Math.random() * 9000)}`,
       name: name.trim(),
       email: email.trim(),
@@ -86,16 +64,8 @@ export default function SupportPage() {
       status: 'Sent to Admin',
     };
 
-    const updated = [newTicket, ...tickets].slice(0, 5);
-    setTickets(updated);
+    addTicket(newTicket);
     setSubmittedTicket(newTicket);
-
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-    } catch {
-      // ignore storage errors
-    }
-
     setMessage('');
     setOrderNumber('');
   };
@@ -322,6 +292,17 @@ export default function SupportPage() {
                       <p className="mt-2 text-[13px] text-[#C9C3B9]">
                         {ticket.message}
                       </p>
+                      {ticket.adminReply && (
+                        <div className="mt-3 rounded-md bg-[#1D1812] border border-[#E8C57B]/35 p-3 text-[12.5px]">
+                          <p className="text-[10px] font-semibold tracking-[0.16em] uppercase text-[#E8C57B]">
+                            VELORIS Admin Reply{' '}
+                            {ticket.repliedAt ? `· ${ticket.repliedAt}` : ''}
+                          </p>
+                          <p className="mt-1 text-[#EAE5DC]">
+                            {ticket.adminReply}
+                          </p>
+                        </div>
+                      )}
                       <p className="mt-2 text-[11px] text-[#8E877D]">
                         Sent {ticket.createdAt}
                       </p>
@@ -381,7 +362,7 @@ export default function SupportPage() {
                   />
                   <div>
                     <p className="font-medium text-[#FAF7F2]">
-                      +94 11 268 4500
+                      {settings.supportPhone}
                     </p>
                     <p className="text-[12px] text-[#A39C92]">
                       Phone &amp; WhatsApp Support
@@ -395,7 +376,7 @@ export default function SupportPage() {
                   />
                   <div>
                     <p className="font-medium text-[#FAF7F2]">
-                      support@veloris.lk
+                      {settings.supportEmail}
                     </p>
                     <p className="text-[12px] text-[#A39C92]">
                       Usually replies within 2 hours
