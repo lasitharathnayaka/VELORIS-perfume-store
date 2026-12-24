@@ -14,6 +14,8 @@ import {
   User,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useGoogleLogin } from '@react-oauth/google';
+import GoldParticles from '@/components/common/GoldParticles';
 
 const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -23,7 +25,7 @@ interface AuthPageProps {
 
 export default function AuthPage({ initialMode }: AuthPageProps) {
   const navigate = useNavigate();
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, signInWithGoogle } = useAuth();
 
   const isLogin = initialMode === 'login';
 
@@ -36,8 +38,35 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
   const [rememberMe, setRememberMe] = useState(true);
   const [resetSent, setResetSent] = useState(false);
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleGoogleAuth = useGoogleLogin({
+    onSuccess: async (tokenResponse) => {
+      if (!tokenResponse.access_token) {
+        setError('Google did not return an access token.');
+        return;
+      }
+      setError('');
+      setSubmitting(true);
+      try {
+        const result = await signInWithGoogle({
+          accessToken: tokenResponse.access_token,
+        });
+        if (!result.ok) {
+          setError(result.error ?? 'Google sign-in failed.');
+          return;
+        }
+        navigate(result.role === 'admin' ? '/admin' : '/');
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    onError: () => {
+      setError('Google sign-in was cancelled or failed.');
+    },
+  });
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -46,37 +75,42 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
       return;
     }
 
-    if (!isLogin) {
-      if (!name.trim()) {
-        setError('Please enter your full name.');
-        return;
-      }
-      if (password.length < 6) {
-        setError('Password must be at least 6 characters long.');
-        return;
-      }
-      if (password !== confirmPassword) {
-        setError('Passwords do not match. Please check and try again.');
+    setSubmitting(true);
+    try {
+      if (!isLogin) {
+        if (!name.trim()) {
+          setError('Please enter your full name.');
+          return;
+        }
+        if (password.length < 6) {
+          setError('Password must be at least 6 characters long.');
+          return;
+        }
+        if (password !== confirmPassword) {
+          setError('Passwords do not match. Please check and try again.');
+          return;
+        }
+
+        const result = await signUp({ name, email, phone, password });
+        if (!result.ok) {
+          setError(result.error ?? 'Could not create account.');
+          return;
+        }
+        navigate('/');
         return;
       }
 
-      const result = signUp({ name, email, phone, password });
+      const result = await signIn(email, password);
       if (!result.ok) {
-        setError(result.error ?? 'Could not create account.');
+        setError(result.error ?? 'Invalid email or password.');
         return;
       }
-      navigate('/');
-      return;
-    }
 
-    const result = signIn(email, password);
-    if (!result.ok) {
-      setError(result.error ?? 'Invalid email or password.');
-      return;
+      // Automatically route based on credentials: Admin -> /admin, Customer -> /
+      navigate(result.role === 'admin' ? '/admin' : '/');
+    } finally {
+      setSubmitting(false);
     }
-
-    // Automatically route based on credentials: Admin -> /admin, Customer -> /
-    navigate(result.role === 'admin' ? '/admin' : '/');
   };
 
   const handleForgotPassword = () => {
@@ -92,8 +126,56 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
     'w-full rounded-lg bg-[#1A1A1E] border border-white/[0.16] focus:border-[#E8C57B] focus:ring-1 focus:ring-[#E8C57B]/35 pl-10 pr-4 py-3 text-[14px] text-[#FAF7F2] placeholder:text-[#8E877D] outline-none transition-colors';
 
   return (
-    <section className="min-h-screen bg-transparent text-[#FAF7F2] flex items-center justify-center pt-32 pb-20 px-6">
-      <div className="w-full max-w-[980px]">
+    <section className="relative min-h-screen overflow-hidden bg-transparent text-[#FAF7F2] flex items-center justify-center pt-36 pb-20 px-6">
+      {/* Live-Changing Animated Studio Background for Login & Sign Up */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+      >
+        <motion.div
+          animate={{
+            x: ['-12%', '16%', '-8%', '-12%'],
+            y: ['-8%', '10%', '-4%', '-8%'],
+            scale: [1, 1.2, 0.94, 1],
+            opacity: [0.45, 0.8, 0.52, 0.45],
+          }}
+          transition={{ duration: 15, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -top-[10%] left-[8%] h-[540px] w-[55vw] rounded-full blur-[125px] will-change-transform"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(232, 190, 110, 0.34) 0%, rgba(164, 102, 40, 0.14) 50%, transparent 74%)',
+          }}
+        />
+        <motion.div
+          animate={{
+            x: ['12%', '-16%', '6%', '12%'],
+            y: ['10%', '-12%', '6%', '10%'],
+            scale: [1.06, 0.9, 1.18, 1.06],
+            opacity: [0.4, 0.75, 0.48, 0.4],
+          }}
+          transition={{ duration: 19, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -bottom-[12%] right-[6%] h-[580px] w-[58vw] rounded-full blur-[130px] will-change-transform"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(186, 112, 52, 0.32) 0%, rgba(114, 52, 34, 0.14) 52%, transparent 74%)',
+          }}
+        />
+        <motion.div
+          animate={{
+            x: ['-24%', '24%', '-24%'],
+            opacity: [0.16, 0.34, 0.16],
+          }}
+          transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute inset-0 rotate-[-12deg] blur-[100px] will-change-transform"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 22%, rgba(232, 197, 123, 0.2) 50%, transparent 78%)',
+          }}
+        />
+        <GoldParticles count={28} />
+      </div>
+
+      <div className="relative z-10 w-full max-w-[980px]">
         {/* Back to Home Link */}
         <Link
           to="/"
@@ -108,16 +190,21 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: LUXURY_EASE }}
-          className="grid grid-cols-1 lg:grid-cols-[0.95fr_1.05fr] overflow-hidden rounded-2xl bg-[#131316]/90 backdrop-blur-xl border border-white/[0.15] shadow-[0_28px_80px_rgba(0,0,0,0.75)]"
+          className="grid grid-cols-1 lg:grid-cols-[0.95fr_1.05fr] overflow-hidden rounded-2xl bg-[#111114]/75 backdrop-blur-2xl border border-white/[0.16] shadow-[0_28px_80px_rgba(0,0,0,0.75)]"
         >
-          {/* Left Column: Luxury Bottle Visual & Member Perks */}
-          <div className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[#09090B] p-10 border-r border-white/[0.1]">
-            <div
+          {/* Left Column: Luxury Bottle Visual & Live Studio Glow */}
+          <div className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[#0A090B]/70 p-10 border-r border-white/[0.1]">
+            <motion.div
               aria-hidden="true"
+              animate={{
+                scale: [0.95, 1.12, 0.95],
+                opacity: [0.55, 0.95, 0.55],
+              }}
+              transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
               className="pointer-events-none absolute inset-0"
               style={{
                 background:
-                  'radial-gradient(circle at 50% 45%, rgba(232, 197, 123, 0.22) 0%, rgba(9, 9, 11, 0) 68%)',
+                  'radial-gradient(circle at 50% 48%, rgba(232, 197, 123, 0.28) 0%, rgba(160, 96, 38, 0.1) 42%, transparent 72%)',
               }}
             />
 
@@ -134,8 +221,16 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
               <motion.img
                 key={isLogin ? 'login-bottle' : 'signup-bottle'}
                 initial={{ opacity: 0, scale: 0.94 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.75, ease: LUXURY_EASE }}
+                animate={{
+                  opacity: 1,
+                  scale: 1,
+                  y: [0, -7, 0],
+                }}
+                transition={{
+                  opacity: { duration: 0.75, ease: LUXURY_EASE },
+                  scale: { duration: 0.75, ease: LUXURY_EASE },
+                  y: { duration: 5.5, repeat: Infinity, ease: 'easeInOut' },
+                }}
                 src={
                   isLogin
                     ? '/images/hero-bottle.jpg'
@@ -144,11 +239,11 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
                 alt="VELORIS luxury perfume bottle"
                 style={{
                   WebkitMaskImage:
-                    'radial-gradient(ellipse 56% 74% at 50% 50%, #000 54%, transparent 92%)',
+                    'radial-gradient(ellipse 36% 68% at 50% 50%, #000 46%, transparent 82%)',
                   maskImage:
-                    'radial-gradient(ellipse 56% 74% at 50% 50%, #000 54%, transparent 92%)',
+                    'radial-gradient(ellipse 36% 68% at 50% 50%, #000 46%, transparent 82%)',
                 }}
-                className="h-64 w-auto object-contain select-none"
+                className="h-64 w-auto object-contain select-none will-change-transform"
               />
             </div>
 
@@ -405,12 +500,65 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
 
                   <button
                     type="submit"
-                    className="mt-2 w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#E8C57B] hover:bg-[#F3D797] active:scale-[0.99] py-3.5 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#0D0C0B] transition-all cursor-pointer shadow-[0_10px_30px_rgba(232,197,123,0.28)]"
+                    disabled={submitting}
+                    className="mt-2 w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#E8C57B] hover:bg-[#F3D797] disabled:opacity-60 active:scale-[0.99] py-3.5 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#0D0C0B] transition-all cursor-pointer shadow-[0_10px_30px_rgba(232,197,123,0.28)]"
                   >
-                    {isLogin ? 'Login to VELORIS' : 'Create Account'}
+                    {submitting
+                      ? 'Please wait...'
+                      : isLogin
+                        ? 'Login to VELORIS'
+                        : 'Create Account'}
                     <ArrowRight className="w-3.5 h-3.5" strokeWidth={2} />
                   </button>
                 </form>
+
+                {/* Google OAuth Divider & Custom Luxury Button */}
+                <div className="mt-5">
+                  <div className="flex items-center gap-3 my-4">
+                    <div className="h-px flex-1 bg-white/[0.12]" />
+                    <span className="text-[10px] font-medium tracking-[0.22em] uppercase text-[#9E978D] whitespace-nowrap">
+                      Or continue with
+                    </span>
+                    <div className="h-px flex-1 bg-white/[0.12]" />
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => handleGoogleAuth()}
+                    className="group w-full inline-flex items-center justify-center gap-3 rounded-full bg-[#1A1A1E] hover:bg-[#232227] border border-white/[0.16] hover:border-[#E8C57B]/70 disabled:opacity-60 active:scale-[0.99] py-3.5 px-6 text-[11px] font-semibold tracking-[0.18em] uppercase text-[#FAF7F2] transition-all cursor-pointer shadow-[0_8px_24px_rgba(0,0,0,0.35)] hover:shadow-[0_10px_28px_rgba(232,197,123,0.14)]"
+                  >
+                    <svg
+                      className="w-4 h-4 shrink-0"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fill="#EA4335"
+                        d="M12 5.04c1.64 0 3.12.56 4.28 1.67l3.2-3.2C17.54 1.69 14.97.6 12 .6 7.45.6 3.53 3.21 1.62 7.01l3.74 2.9C6.24 7.12 8.88 5.04 12 5.04z"
+                      />
+                      <path
+                        fill="#4285F4"
+                        d="M23.49 12.27c0-.82-.07-1.61-.21-2.37H12v4.49h6.45c-.28 1.49-1.12 2.75-2.38 3.6l3.69 2.86c2.16-1.99 3.73-4.92 3.73-8.58z"
+                      />
+                      <path
+                        fill="#FBBC05"
+                        d="M5.36 14.09a6.94 6.94 0 0 1-.37-2.09c0-.73.13-1.43.37-2.09L1.62 7.01A11.4 11.4 0 0 0 .6 12c0 1.84.44 3.58 1.02 4.99l3.74-2.9z"
+                      />
+                      <path
+                        fill="#34A853"
+                        d="M12 23.4c3.24 0 5.96-1.07 7.95-2.91l-3.69-2.86c-1.08.72-2.46 1.15-4.26 1.15-3.12 0-5.76-2.08-6.64-4.88l-3.74 2.9C3.53 20.79 7.45 23.4 12 23.4z"
+                      />
+                    </svg>
+                    <span>
+                      {isLogin ? 'Continue with Google' : 'Sign up with Google'}
+                    </span>
+                    <ArrowRight
+                      className="w-3.5 h-3.5 text-[#E8C57B] opacity-75 group-hover:translate-x-0.5 group-hover:opacity-100 transition-all"
+                      strokeWidth={2}
+                    />
+                  </button>
+                </div>
 
                 <p className="mt-6 text-center text-[13px] text-[#B5AEA4]">
                   {isLogin ? (

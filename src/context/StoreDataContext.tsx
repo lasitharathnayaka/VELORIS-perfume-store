@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { perfumes as initialPerfumes } from '@/data/perfumes';
+import { apiRequest, getAuthToken } from '@/services/api';
 import type { Perfume } from '@/types';
 import type {
   AdminCollection,
@@ -112,7 +113,7 @@ const defaultOrders: AdminOrder[] = [
     subtotal: 21000,
     deliveryFee: 1200,
     total: 22200,
-    address: '18Gregorys Road, Colombo 07',
+    address: '18 Gregorys Road, Colombo 07',
     items: [
       {
         slug: 'golden-amber',
@@ -490,6 +491,109 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
     readStorage(KEYS.SETTINGS, defaultSettings)
   );
 
+  // Hydrate live data from Express + MongoDB backend on load (graceful offline fallback)
+  useEffect(() => {
+    let active = true;
+
+    async function hydrateFromApi() {
+      try {
+        const [
+          apiPerfumes,
+          apiCollections,
+          apiOrders,
+          apiTickets,
+          apiChat,
+          apiArticles,
+          apiPromos,
+          apiSettings,
+        ] = await Promise.all([
+          apiRequest<Perfume[]>('/perfumes'),
+          apiRequest<AdminCollection[]>('/collections'),
+          apiRequest<AdminOrder[]>('/orders'),
+          apiRequest<AdminSupportTicket[]>('/support/tickets'),
+          apiRequest<LiveChatMessage[]>('/support/chat'),
+          apiRequest<AdminJournalArticle[]>('/articles'),
+          apiRequest<PromoCode[]>('/promos'),
+          apiRequest<StoreSettings | null>('/settings'),
+        ]);
+
+        if (!active) return;
+
+        if (apiPerfumes.length > 0) {
+          setPerfumes(apiPerfumes);
+          writeStorage(KEYS.PERFUMES, apiPerfumes);
+        }
+        if (apiCollections.length > 0) {
+          setCollections(apiCollections);
+          writeStorage(KEYS.COLLECTIONS, apiCollections);
+        }
+        if (apiOrders.length > 0) {
+          setOrders(apiOrders);
+          writeStorage(KEYS.ORDERS, apiOrders);
+        }
+        if (apiTickets.length > 0) {
+          setTickets(apiTickets);
+          writeStorage(KEYS.TICKETS, apiTickets);
+        }
+        if (apiChat.length > 0) {
+          setChatMessages(apiChat);
+          writeStorage(KEYS.CHAT, apiChat);
+        }
+        if (apiArticles.length > 0) {
+          setArticles(apiArticles);
+          writeStorage(KEYS.ARTICLES, apiArticles);
+        }
+        if (apiPromos.length > 0) {
+          setPromoCodes(apiPromos);
+          writeStorage(KEYS.PROMOS, apiPromos);
+        }
+        if (apiSettings) {
+          setSettings(apiSettings);
+          writeStorage(KEYS.SETTINGS, apiSettings);
+        }
+
+        const syncCustomers = () => {
+          if (!getAuthToken()) return;
+          apiRequest<AdminCustomer[]>('/customers')
+            .then((apiCustomers) => {
+              if (active && apiCustomers.length > 0) {
+                setCustomers(apiCustomers);
+                writeStorage(KEYS.CUSTOMERS, apiCustomers);
+              }
+            })
+            .catch(() => {
+              // non-admin user or offline
+            });
+        };
+
+        syncCustomers();
+      } catch {
+        // Backend server not running yet — keep localStorage state seamlessly
+      }
+    }
+
+    const onAuthChanged = () => {
+      if (!getAuthToken()) return;
+      apiRequest<AdminCustomer[]>('/customers')
+        .then((apiCustomers) => {
+          if (active && apiCustomers.length > 0) {
+            setCustomers(apiCustomers);
+            writeStorage(KEYS.CUSTOMERS, apiCustomers);
+          }
+        })
+        .catch(() => {
+          // non-admin user or offline
+        });
+    };
+
+    hydrateFromApi();
+    window.addEventListener('veloris-auth-changed', onAuthChanged);
+    return () => {
+      active = false;
+      window.removeEventListener('veloris-auth-changed', onAuthChanged);
+    };
+  }, []);
+
   // Sync across tabs if edited in another tab
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
@@ -513,6 +617,18 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.PERFUMES, next);
       return next;
     });
+    apiRequest<Perfume>('/perfumes', {
+      method: 'POST',
+      body: JSON.stringify(perfume),
+    })
+      .then((saved) => {
+        setPerfumes((prev) => {
+          const next = prev.map((p) => (p.id === perfume.id ? saved : p));
+          writeStorage(KEYS.PERFUMES, next);
+          return next;
+        });
+      })
+      .catch(() => {});
   };
 
   const updatePerfume = (id: string, perfume: Perfume) => {
@@ -521,6 +637,10 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.PERFUMES, next);
       return next;
     });
+    apiRequest(`/perfumes/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(perfume),
+    }).catch(() => {});
   };
 
   const deletePerfume = (id: string) => {
@@ -529,6 +649,7 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.PERFUMES, next);
       return next;
     });
+    apiRequest(`/perfumes/${id}`, { method: 'DELETE' }).catch(() => {});
   };
 
   const toggleFeaturedPerfume = (id: string) => {
@@ -539,6 +660,7 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.PERFUMES, next);
       return next;
     });
+    apiRequest(`/perfumes/${id}/featured`, { method: 'PATCH' }).catch(() => {});
   };
 
   // Collection CRUD
@@ -548,6 +670,18 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.COLLECTIONS, next);
       return next;
     });
+    apiRequest<AdminCollection>('/collections', {
+      method: 'POST',
+      body: JSON.stringify(collection),
+    })
+      .then((saved) => {
+        setCollections((prev) => {
+          const next = prev.map((c) => (c.id === collection.id ? saved : c));
+          writeStorage(KEYS.COLLECTIONS, next);
+          return next;
+        });
+      })
+      .catch(() => {});
   };
 
   const updateCollection = (id: string, collection: AdminCollection) => {
@@ -556,6 +690,10 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.COLLECTIONS, next);
       return next;
     });
+    apiRequest(`/collections/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(collection),
+    }).catch(() => {});
   };
 
   const deleteCollection = (id: string) => {
@@ -564,6 +702,7 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.COLLECTIONS, next);
       return next;
     });
+    apiRequest(`/collections/${id}`, { method: 'DELETE' }).catch(() => {});
   };
 
   // Order CRUD
@@ -573,6 +712,10 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.ORDERS, next);
       return next;
     });
+    apiRequest('/orders', {
+      method: 'POST',
+      body: JSON.stringify(order),
+    }).catch(() => {});
   };
 
   const updateOrder = (id: string, order: AdminOrder) => {
@@ -581,6 +724,10 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.ORDERS, next);
       return next;
     });
+    apiRequest(`/orders/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(order),
+    }).catch(() => {});
   };
 
   const updateOrderStatus = (id: string, status: OrderStatus) => {
@@ -589,6 +736,10 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.ORDERS, next);
       return next;
     });
+    apiRequest(`/orders/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }).catch(() => {});
   };
 
   const deleteOrder = (id: string) => {
@@ -597,6 +748,7 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.ORDERS, next);
       return next;
     });
+    apiRequest(`/orders/${id}`, { method: 'DELETE' }).catch(() => {});
   };
 
   // Customer CRUD
@@ -606,6 +758,18 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.CUSTOMERS, next);
       return next;
     });
+    apiRequest<AdminCustomer>('/customers', {
+      method: 'POST',
+      body: JSON.stringify(customer),
+    })
+      .then((saved) => {
+        setCustomers((prev) => {
+          const next = prev.map((c) => (c.id === customer.id ? saved : c));
+          writeStorage(KEYS.CUSTOMERS, next);
+          return next;
+        });
+      })
+      .catch(() => {});
   };
 
   const updateCustomer = (id: string, customer: AdminCustomer) => {
@@ -614,6 +778,10 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.CUSTOMERS, next);
       return next;
     });
+    apiRequest(`/customers/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(customer),
+    }).catch(() => {});
   };
 
   const deleteCustomer = (id: string) => {
@@ -622,6 +790,7 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.CUSTOMERS, next);
       return next;
     });
+    apiRequest(`/customers/${id}`, { method: 'DELETE' }).catch(() => {});
   };
 
   // Support Tickets & Chat CRUD
@@ -631,6 +800,10 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.TICKETS, next);
       return next;
     });
+    apiRequest('/support/tickets', {
+      method: 'POST',
+      body: JSON.stringify(ticket),
+    }).catch(() => {});
   };
 
   const replyToTicket = (id: string, adminReply: string) => {
@@ -654,6 +827,10 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.TICKETS, next);
       return next;
     });
+    apiRequest(`/support/tickets/${id}/reply`, {
+      method: 'PATCH',
+      body: JSON.stringify({ adminReply }),
+    }).catch(() => {});
   };
 
   const updateTicketStatus = (id: string, status: TicketStatus) => {
@@ -662,6 +839,10 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.TICKETS, next);
       return next;
     });
+    apiRequest(`/support/tickets/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }).catch(() => {});
   };
 
   const deleteTicket = (id: string) => {
@@ -670,6 +851,7 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.TICKETS, next);
       return next;
     });
+    apiRequest(`/support/tickets/${id}`, { method: 'DELETE' }).catch(() => {});
   };
 
   const appendChatMessage = (msg: LiveChatMessage) => {
@@ -678,6 +860,10 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.CHAT, next);
       return next;
     });
+    apiRequest('/support/chat', {
+      method: 'POST',
+      body: JSON.stringify(msg),
+    }).catch(() => {});
   };
 
   const clearChatMessages = () => {
@@ -694,6 +880,7 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
     ];
     setChatMessages(reset);
     writeStorage(KEYS.CHAT, reset);
+    apiRequest('/support/chat', { method: 'DELETE' }).catch(() => {});
   };
 
   // Articles CRUD
@@ -703,6 +890,18 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.ARTICLES, next);
       return next;
     });
+    apiRequest<AdminJournalArticle>('/articles', {
+      method: 'POST',
+      body: JSON.stringify(article),
+    })
+      .then((saved) => {
+        setArticles((prev) => {
+          const next = prev.map((a) => (a.id === article.id ? saved : a));
+          writeStorage(KEYS.ARTICLES, next);
+          return next;
+        });
+      })
+      .catch(() => {});
   };
 
   const updateArticle = (id: string, article: AdminJournalArticle) => {
@@ -711,6 +910,10 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.ARTICLES, next);
       return next;
     });
+    apiRequest(`/articles/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(article),
+    }).catch(() => {});
   };
 
   const deleteArticle = (id: string) => {
@@ -719,6 +922,7 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.ARTICLES, next);
       return next;
     });
+    apiRequest(`/articles/${id}`, { method: 'DELETE' }).catch(() => {});
   };
 
   // Promo Codes & Settings CRUD
@@ -728,6 +932,18 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.PROMOS, next);
       return next;
     });
+    apiRequest<PromoCode>('/promos', {
+      method: 'POST',
+      body: JSON.stringify(promo),
+    })
+      .then((saved) => {
+        setPromoCodes((prev) => {
+          const next = prev.map((p) => (p.id === promo.id ? saved : p));
+          writeStorage(KEYS.PROMOS, next);
+          return next;
+        });
+      })
+      .catch(() => {});
   };
 
   const updatePromoCode = (id: string, promo: PromoCode) => {
@@ -736,6 +952,10 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.PROMOS, next);
       return next;
     });
+    apiRequest(`/promos/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(promo),
+    }).catch(() => {});
   };
 
   const deletePromoCode = (id: string) => {
@@ -744,6 +964,7 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
       writeStorage(KEYS.PROMOS, next);
       return next;
     });
+    apiRequest(`/promos/${id}`, { method: 'DELETE' }).catch(() => {});
   };
 
   const incrementPromoUsage = (code: string) => {
@@ -761,6 +982,10 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
   const updateSettings = (next: StoreSettings) => {
     setSettings(next);
     writeStorage(KEYS.SETTINGS, next);
+    apiRequest('/settings', {
+      method: 'PUT',
+      body: JSON.stringify(next),
+    }).catch(() => {});
   };
 
   const resetAllStoreData = () => {
@@ -780,6 +1005,7 @@ export function StoreDataProvider({ children }: { children: ReactNode }) {
     setPromoCodes(defaultPromos);
     setSettings(defaultSettings);
     clearChatMessages();
+    apiRequest('/admin/reset', { method: 'POST' }).catch(() => {});
   };
 
   return (
