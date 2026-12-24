@@ -15,7 +15,10 @@ import journalRoutes from './routes/journalRoutes.js';
 import settingsRoutes from './routes/settingsRoutes.js';
 
 const PORT = Number(process.env.PORT) || 5000;
-const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+const ALLOWED_ORIGINS = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 
 async function bootstrap() {
   await connectDatabase();
@@ -24,9 +27,25 @@ async function bootstrap() {
   const app = express();
   const server = http.createServer(app);
 
+  const corsOrigin = (
+    origin: string | undefined,
+    callback: (err: Error | null, allow?: boolean) => void
+  ) => {
+    if (!origin) {
+      callback(null, true);
+      return;
+    }
+    const clean = origin.replace(/\/+$/, '');
+    if (ALLOWED_ORIGINS.includes(clean) || ALLOWED_ORIGINS.includes('*')) {
+      callback(null, true);
+    } else {
+      callback(new Error(`CORS blocked for origin: ${origin}`));
+    }
+  };
+
   const io = new SocketIOServer(server, {
     cors: {
-      origin: CLIENT_URL,
+      origin: ALLOWED_ORIGINS,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     },
   });
@@ -35,7 +54,7 @@ async function bootstrap() {
 
   app.use(
     cors({
-      origin: CLIENT_URL,
+      origin: corsOrigin,
       credentials: true,
     })
   );

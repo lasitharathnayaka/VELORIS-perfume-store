@@ -1,4 +1,5 @@
 const TOKEN_KEY = 'veloris_auth_token';
+const API_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
 export function getAuthToken(): string | null {
   try {
@@ -35,7 +36,7 @@ export async function apiRequest<T>(
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`/api${path}`, {
+  const response = await fetch(`${API_ORIGIN}/api${path}`, {
     ...options,
     headers,
   });
