@@ -19,6 +19,7 @@ export interface AuthUser {
   street: string;
   city: string;
   postcode: string;
+  avatar?: string;
   savedPerfumes?: string[];
 }
 

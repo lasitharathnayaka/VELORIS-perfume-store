@@ -171,7 +171,15 @@ export default function Navbar() {
                   }`
                 }
               >
-                <User className="w-[14px] h-[14px] text-[#E8C57B]" strokeWidth={1.8} />
+                {user.avatar ? (
+                  <img
+                    src={user.avatar}
+                    alt={user.name}
+                    className="h-5 w-5 rounded-full object-cover border border-[#E8C57B]/50"
+                  />
+                ) : (
+                  <User className="w-[14px] h-[14px] text-[#E8C57B]" strokeWidth={1.8} />
+                )}
                 <span className="hidden lg:inline text-[10px] font-medium tracking-[0.16em] uppercase">
                   {user.role === 'admin' ? 'Admin' : user.name.split(' ')[0]}
                 </span>

@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  Camera,
   Check,
   Heart,
   LogOut,
@@ -31,6 +32,48 @@ export default function AccountPage() {
 
   const [activeTab, setActiveTab] = useState<AccountTab>('orders');
   const [savedNotice, setSavedNotice] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+
+  const handleAvatarUpload = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !file.type.startsWith('image/')) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        const nextProfile = { ...profileForm, avatar: dataUrl };
+        setProfileForm(nextProfile);
+        updateProfile(nextProfile);
+        setSavedNotice(true);
+        window.setTimeout(() => setSavedNotice(false), 2200);
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleRemoveAvatar = () => {
+    const nextProfile = { ...profileForm, avatar: '' };
+    setProfileForm(nextProfile);
+    updateProfile(nextProfile);
+    setSavedNotice(true);
+    window.setTimeout(() => setSavedNotice(false), 2200);
+  };
 
   const [profileForm, setProfileForm] = useState<AuthUser>(
     user ?? {
@@ -132,9 +175,32 @@ export default function AccountPage() {
           className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 rounded-2xl bg-[#141416]/85 backdrop-blur-md border border-white/[0.14] p-6 sm:p-8"
         >
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#1D1812] border border-[#E8C57B]/60 font-serif text-[22px] text-[#E8C57B]">
-              {initials}
-            </div>
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarUpload}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => avatarInputRef.current?.click()}
+              title="Change profile picture"
+              className="group relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#1D1812] border border-[#E8C57B]/60 font-serif text-[22px] text-[#E8C57B] cursor-pointer"
+            >
+              {user.avatar ? (
+                <img
+                  src={user.avatar}
+                  alt={user.name}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                initials
+              )}
+              <span className="absolute inset-0 flex items-center justify-center bg-black/55 opacity-0 group-hover:opacity-100 transition-opacity">
+                <Camera className="w-4 h-4 text-[#E8C57B]" />
+              </span>
+            </button>
             <div>
               <p className="text-[11px] font-semibold tracking-[0.22em] uppercase text-[#E8C57B]">
                 VELORIS Member · Colombo
@@ -595,6 +661,49 @@ export default function AccountPage() {
                   )}
 
                   <form onSubmit={handleSaveProfile} className="space-y-4 max-w-xl">
+                    {/* Profile Picture Uploader */}
+                    <div className="flex flex-wrap items-center gap-5 rounded-xl bg-[#1A1A1E] border border-white/[0.12] p-4 mb-2">
+                      <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#1D1812] border border-[#E8C57B]/60 font-serif text-[22px] text-[#E8C57B]">
+                        {profileForm.avatar ? (
+                          <img
+                            src={profileForm.avatar}
+                            alt={profileForm.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          initials
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-[200px]">
+                        <p className="text-[12px] font-medium text-[#FAF7F2]">
+                          Profile Picture
+                        </p>
+                        <p className="mt-0.5 text-[11.5px] text-[#9A9389]">
+                          JPG, PNG or WebP · automatically cropped to a square
+                        </p>
+                        <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => avatarInputRef.current?.click()}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-[#241E15] border border-[#E8C57B]/55 hover:bg-[#E8C57B] hover:text-[#0D0C0B] px-4 py-1.5 text-[10.5px] font-semibold tracking-[0.14em] uppercase text-[#E8C57B] transition-colors cursor-pointer"
+                          >
+                            <Camera className="w-3.5 h-3.5" />
+                            {profileForm.avatar ? 'Change Photo' : 'Upload Photo'}
+                          </button>
+                          {profileForm.avatar && (
+                            <button
+                              type="button"
+                              onClick={handleRemoveAvatar}
+                              className="inline-flex items-center gap-1 rounded-full border border-white/[0.14] hover:border-red-400/50 hover:text-red-300 px-3.5 py-1.5 text-[10.5px] font-medium tracking-[0.12em] uppercase text-[#A39C92] transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              Remove
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
                     <div>
                       <label
                         htmlFor="prof-name"

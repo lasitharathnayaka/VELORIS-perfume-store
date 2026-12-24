@@ -21,6 +21,7 @@ function toClientUser(u: {
   street: string;
   city: string;
   postcode: string;
+  avatar?: string;
   savedPerfumes?: string[];
 }) {
   return {
@@ -33,6 +34,7 @@ function toClientUser(u: {
     street: u.street,
     city: u.city,
     postcode: u.postcode,
+    avatar: u.avatar ?? '',
     savedPerfumes: u.savedPerfumes ?? [],
   };
 }
@@ -250,7 +252,8 @@ router.get('/me', requireAuth, async (req: AuthenticatedRequest, res) => {
 // PUT /api/auth/profile
 router.put('/profile', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
-    const { name, phone, preferredFamily, street, city, postcode } = req.body;
+    const { name, phone, preferredFamily, street, city, postcode, avatar } =
+      req.body;
     const updated = await UserModel.findByIdAndUpdate(
       req.auth?.userId,
       {
@@ -260,6 +263,7 @@ router.put('/profile', requireAuth, async (req: AuthenticatedRequest, res) => {
         ...(street !== undefined ? { street } : {}),
         ...(city !== undefined ? { city } : {}),
         ...(postcode !== undefined ? { postcode } : {}),
+        ...(avatar !== undefined ? { avatar } : {}),
         address: [street, city].filter(Boolean).join(', '),
       },
       { new: true }
