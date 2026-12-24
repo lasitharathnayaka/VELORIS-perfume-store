@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Check, ChevronDown, Copy, Search, Tag } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Search, Tag } from 'lucide-react';
 import { useStoreData } from '@/context/StoreDataContext';
 import CollectionCard from '@/components/product/CollectionCard';
 
@@ -10,6 +10,7 @@ type FilterCategory = (typeof filterCategories)[number];
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
 
 const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const ITEMS_PER_PAGE = 8;
 
 export default function ShopPage() {
   const { perfumes, promoCodes } = useStoreData();
@@ -26,6 +27,7 @@ export default function ShopPage() {
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
+  const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     const param = (searchParams.get('family')?.toUpperCase() ?? 'ALL') as FilterCategory;
@@ -87,6 +89,26 @@ export default function ShopPage() {
     return sorted;
   }, [perfumes, selectedCategory, searchQuery, sortBy]);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedCategory, searchQuery, sortBy]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredPerfumes.length / ITEMS_PER_PAGE)
+  );
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * ITEMS_PER_PAGE;
+  const paginatedPerfumes = filteredPerfumes.slice(
+    startIndex,
+    startIndex + ITEMS_PER_PAGE
+  );
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleCopyPromo = (code: string) => {
     navigator.clipboard?.writeText(code).catch(() => {});
     setCopiedCode(code);
@@ -114,8 +136,14 @@ export default function ShopPage() {
             </h1>
           </div>
           <p className="text-[13px] text-[#B5AEA4]">
-            Showing {filteredPerfumes.length} signature{' '}
-            {filteredPerfumes.length === 1 ? 'fragrance' : 'fragrances'}
+            {filteredPerfumes.length === 0
+              ? 'Showing 0 fragrances'
+              : `Showing ${startIndex + 1}–${Math.min(
+                  startIndex + ITEMS_PER_PAGE,
+                  filteredPerfumes.length
+                )} of ${filteredPerfumes.length} signature ${
+                  filteredPerfumes.length === 1 ? 'fragrance' : 'fragrances'
+                }`}
           </p>
         </motion.div>
 
@@ -254,23 +282,71 @@ export default function ShopPage() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {filteredPerfumes.map((perfume, idx) => (
-                <motion.div
-                  key={perfume.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.05 }}
-                  transition={{
-                    duration: 0.65,
-                    delay: (idx % 4) * 0.08,
-                    ease: LUXURY_EASE,
-                  }}
-                >
-                  <CollectionCard perfume={perfume} />
-                </motion.div>
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {paginatedPerfumes.map((perfume, idx) => (
+                  <motion.div
+                    key={`${safePage}-${perfume.id}`}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.05 }}
+                    transition={{
+                      duration: 0.65,
+                      delay: (idx % 4) * 0.08,
+                      ease: LUXURY_EASE,
+                    }}
+                  >
+                    <CollectionCard perfume={perfume} />
+                  </motion.div>
+                ))}
+              </div>
+
+              {totalPages > 1 && (
+                <div className="mt-14 flex flex-wrap items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    disabled={safePage === 1}
+                    onClick={() => handlePageChange(safePage - 1)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.16] bg-[#141417] hover:border-[#E8C57B] hover:text-[#E8C57B] disabled:opacity-35 disabled:cursor-not-allowed px-4 py-2 text-[11px] font-medium tracking-[0.16em] uppercase text-[#D4CEC4] transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    Prev
+                  </button>
+
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                    (pageNum) => {
+                      const active = pageNum === safePage;
+                      return (
+                        <button
+                          key={pageNum}
+                          type="button"
+                          onClick={() => handlePageChange(pageNum)}
+                          aria-label={`Page ${pageNum}`}
+                          aria-current={active ? 'page' : undefined}
+                          className={`h-9 min-w-9 rounded-full border px-3 text-[12px] font-semibold transition-all cursor-pointer ${
+                            active
+                              ? 'bg-[#E8C57B] border-[#E8C57B] text-[#0D0C0B] shadow-[0_6px_20px_rgba(232,197,123,0.28)]'
+                              : 'bg-[#141417] border-white/[0.16] text-[#C9C3B9] hover:border-[#E8C57B]/70 hover:text-[#FAF7F2]'
+                          }`}
+                        >
+                          {pageNum}
+                        </button>
+                      );
+                    }
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={safePage === totalPages}
+                    onClick={() => handlePageChange(safePage + 1)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.16] bg-[#141417] hover:border-[#E8C57B] hover:text-[#E8C57B] disabled:opacity-35 disabled:cursor-not-allowed px-4 py-2 text-[11px] font-medium tracking-[0.16em] uppercase text-[#D4CEC4] transition-colors cursor-pointer"
+                  >
+                    Next
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>

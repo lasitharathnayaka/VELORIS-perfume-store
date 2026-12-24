@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, Check, ExternalLink, MapPin, Phone } from 'lucide-react';
+import { useStoreData } from '@/context/StoreDataContext';
 
 const maisonLinks = [
   { label: 'Collections', to: '/collections' },
@@ -18,8 +19,15 @@ const conciergeLinks = [
 ];
 
 export default function Footer() {
+  const { settings } = useStoreData();
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+
+  const studioAddress =
+    settings.studioAddress || '42 Ward Place, Colombo 07, Sri Lanka';
+  const encodedAddress = encodeURIComponent(studioAddress);
+  const mapEmbedUrl = `https://maps.google.com/maps?q=${encodedAddress}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
+  const mapDirectionsUrl = `https://www.google.com/maps/search/?api=1&query=${encodedAddress}`;
 
   const handleSubscribe = (e: FormEvent) => {
     e.preventDefault();
@@ -53,7 +61,7 @@ export default function Footer() {
             </p>
 
             <div className="mt-6 text-[12px] text-[#9A9389] space-y-1">
-              <p className="text-[#D4CEC4]">42 Ward Place, Colombo 07, Sri Lanka</p>
+              <p className="text-[#D4CEC4]">{studioAddress}</p>
               <p>Mon – Sat · 10:00 – 19:00</p>
             </div>
           </div>
@@ -134,9 +142,70 @@ export default function Footer() {
           </div>
         </div>
 
+        {/* Live Store Location Map */}
+        <div className="py-10 border-b border-white/[0.1]">
+          <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.5fr] gap-6 items-center rounded-2xl bg-[#111114]/90 border border-white/[0.12] p-5 sm:p-6">
+            <div className="space-y-3">
+              <p className="inline-flex items-center gap-2 text-[10.5px] font-semibold tracking-[0.22em] uppercase text-[#E8C57B]">
+                <MapPin className="w-3.5 h-3.5" strokeWidth={1.8} />
+                Visit Our Colombo Boutique
+              </p>
+              <h3 className="font-serif text-[26px] font-light text-[#FAF7F2] leading-snug">
+                Experience VELORIS in Person
+              </h3>
+              <p className="text-[13px] leading-relaxed text-[#B5AEA4]">
+                Visit our flagship studio for private scent consultations,
+                complimentary 2ml samples, and bespoke gift wrapping.
+              </p>
+
+              <div className="pt-1 space-y-1.5 text-[12.5px] text-[#D4CEC4]">
+                <p className="flex items-center gap-2">
+                  <MapPin className="w-3.5 h-3.5 text-[#E8C57B] shrink-0" />
+                  <span>{studioAddress}</span>
+                </p>
+                <p className="flex items-center gap-2 text-[#B5AEA4]">
+                  <Phone className="w-3.5 h-3.5 text-[#E8C57B] shrink-0" />
+                  <span>{settings.supportPhone || '+94 11 268 4500'}</span>
+                </p>
+              </div>
+
+              <a
+                href={mapDirectionsUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 inline-flex items-center gap-2 rounded-full border border-[#E8C57B]/50 bg-[#1B1712] hover:bg-[#E8C57B] hover:text-[#0D0C0B] px-5 py-2.5 text-[10.5px] font-semibold tracking-[0.18em] uppercase text-[#E8C57B] transition-colors"
+              >
+                Get Directions
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+
+            <div className="relative h-[240px] sm:h-[265px] w-full overflow-hidden rounded-xl border border-[#E8C57B]/30 bg-[#0B0B0D] shadow-[0_12px_36px_rgba(0,0,0,0.45)]">
+              <iframe
+                title="VELORIS Colombo Boutique Location"
+                src={mapEmbedUrl}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="h-full w-full border-0 brightness-[0.95] contrast-[1.04]"
+              />
+              <div className="pointer-events-none absolute top-3 right-3 rounded-full bg-[#0D0C0B]/90 backdrop-blur-md border border-[#E8C57B]/45 px-3 py-1 flex items-center gap-1.5 shadow-md">
+                <span className="h-2 w-2 rounded-full bg-[#E8C57B]" />
+                <span className="text-[10px] font-semibold tracking-[0.16em] uppercase text-[#FAF7F2]">
+                  VELORIS Studio
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Bottom Copyright & Meta Row */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] tracking-[0.16em] uppercase text-[#9A9389]">
-          <p>© 2026 VELORIS · Colombo, Sri Lanka · All Rights Reserved</p>
+          <div className="text-center sm:text-left space-y-1">
+            <p>© 2026 VELORIS · Colombo, Sri Lanka · All Rights Reserved</p>
+            <p className="normal-case tracking-[0.04em] text-[12px] text-[#B5AEA4]">
+              Designed and developed by Lasitha Rathnayake
+            </p>
+          </div>
 
           <div className="flex items-center gap-6">
             <span className="text-[#C9C3B9]">EN (UK)</span>

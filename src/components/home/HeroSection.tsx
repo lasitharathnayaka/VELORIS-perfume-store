@@ -1,5 +1,6 @@
-import { useEffect, useRef, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { Pause, Play } from 'lucide-react';
 import {
   motion,
   useMotionValue,
@@ -16,8 +17,25 @@ const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export default function HeroSection() {
   const sectionRef = useRef<HTMLElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const bottleParallaxRef = useRef<HTMLDivElement>(null);
   const copyParallaxRef = useRef<HTMLDivElement>(null);
+
+  const [videoReady, setVideoReady] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+
+  const toggleVideoPlayback = () => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    if (vid.paused) {
+      vid.play().catch(() => {});
+      setIsPaused(false);
+    } else {
+      vid.pause();
+      setIsPaused(true);
+    }
+  };
 
   // Subtle 3D mouse-tracked depth
   const pointerX = useMotionValue(0);
@@ -87,8 +105,42 @@ export default function HeroSection() {
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{ perspective: 1200 }}
-      className="relative min-h-[92vh] w-full flex flex-col items-center justify-center overflow-hidden bg-transparent pt-24"
+      className="relative mt-[112px] min-h-[calc(100vh-112px)] w-full flex flex-col items-center justify-center overflow-hidden bg-transparent"
     >
+      {/* Looping Cinema Background Video (public/videos/hero-bg.mp4) */}
+      {!videoFailed && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 z-0 overflow-hidden transition-opacity duration-1000 ${
+            videoReady ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <video
+            ref={videoRef}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+            onCanPlay={() => setVideoReady(true)}
+            onError={() => setVideoFailed(true)}
+            className="h-full w-full object-cover object-center opacity-75 scale-[1.03]"
+          >
+            <source src="/videos/hero-bg.mp4" type="video/mp4" />
+          </video>
+
+          {/* Luxury Dark Vignette for Headline & Bottle Contrast */}
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0B]/75 via-[#0A0A0B]/35 to-[#0A0A0B]/95" />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 50%, transparent 35%, rgba(10, 10, 11, 0.78) 100%)',
+            }}
+          />
+        </div>
+      )}
+
       {/* Ambient Drifting Champagne Gold Particles */}
       <GoldParticles count={34} />
 
@@ -118,7 +170,7 @@ export default function HeroSection() {
               maskImage:
                 'radial-gradient(ellipse 36% 74% at 50% 50%, #000 54%, transparent 88%)',
             }}
-            className="h-[82vh] max-h-[760px] w-auto object-contain will-change-transform"
+            className="h-[64vh] max-h-[560px] w-auto object-contain will-change-transform"
           />
         </motion.div>
       </div>
@@ -153,6 +205,28 @@ export default function HeroSection() {
           </motion.div>
         </motion.div>
       </div>
+
+      {/* Subtle Video Play / Pause Toggle (shown when hero-bg.mp4 is loaded) */}
+      {videoReady && !videoFailed && (
+        <button
+          type="button"
+          onClick={toggleVideoPlayback}
+          aria-label={isPaused ? 'Play background video' : 'Pause background video'}
+          className="absolute bottom-6 left-6 z-20 inline-flex items-center gap-1.5 rounded-full bg-[#111114]/75 backdrop-blur-md border border-white/[0.16] hover:border-[#E8C57B]/60 px-3.5 py-2 text-[10px] font-medium tracking-[0.18em] uppercase text-[#D4CEC4] hover:text-[#E8C57B] transition-colors cursor-pointer"
+        >
+          {isPaused ? (
+            <>
+              <Play className="w-3 h-3" />
+              Play Film
+            </>
+          ) : (
+            <>
+              <Pause className="w-3 h-3" />
+              Pause Film
+            </>
+          )}
+        </button>
+      )}
 
       {/* Animated Scroll Indicator */}
       <motion.div
