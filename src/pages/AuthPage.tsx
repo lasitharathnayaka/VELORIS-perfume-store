@@ -14,6 +14,7 @@ import {
   User,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import GoldParticles from '@/components/common/GoldParticles';
 
 const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -92,8 +93,56 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
     'w-full rounded-lg bg-[#1A1A1E] border border-white/[0.16] focus:border-[#E8C57B] focus:ring-1 focus:ring-[#E8C57B]/35 pl-10 pr-4 py-3 text-[14px] text-[#FAF7F2] placeholder:text-[#8E877D] outline-none transition-colors';
 
   return (
-    <section className="min-h-screen bg-transparent text-[#FAF7F2] flex items-center justify-center pt-32 pb-20 px-6">
-      <div className="w-full max-w-[980px]">
+    <section className="relative min-h-screen overflow-hidden bg-transparent text-[#FAF7F2] flex items-center justify-center pt-36 pb-20 px-6">
+      {/* Live-Changing Animated Studio Background for Login & Sign Up */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+      >
+        <motion.div
+          animate={{
+            x: ['-12%', '16%', '-8%', '-12%'],
+            y: ['-8%', '10%', '-4%', '-8%'],
+            scale: [1, 1.2, 0.94, 1],
+            opacity: [0.45, 0.8, 0.52, 0.45],
+          }}
+          transition={{ duration: 15, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -top-[10%] left-[8%] h-[540px] w-[55vw] rounded-full blur-[125px] will-change-transform"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(232, 190, 110, 0.34) 0%, rgba(164, 102, 40, 0.14) 50%, transparent 74%)',
+          }}
+        />
+        <motion.div
+          animate={{
+            x: ['12%', '-16%', '6%', '12%'],
+            y: ['10%', '-12%', '6%', '10%'],
+            scale: [1.06, 0.9, 1.18, 1.06],
+            opacity: [0.4, 0.75, 0.48, 0.4],
+          }}
+          transition={{ duration: 19, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -bottom-[12%] right-[6%] h-[580px] w-[58vw] rounded-full blur-[130px] will-change-transform"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(186, 112, 52, 0.32) 0%, rgba(114, 52, 34, 0.14) 52%, transparent 74%)',
+          }}
+        />
+        <motion.div
+          animate={{
+            x: ['-24%', '24%', '-24%'],
+            opacity: [0.16, 0.34, 0.16],
+          }}
+          transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute inset-0 rotate-[-12deg] blur-[100px] will-change-transform"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 22%, rgba(232, 197, 123, 0.2) 50%, transparent 78%)',
+          }}
+        />
+        <GoldParticles count={28} />
+      </div>
+
+      <div className="relative z-10 w-full max-w-[980px]">
         {/* Back to Home Link */}
         <Link
           to="/"
@@ -108,16 +157,21 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease: LUXURY_EASE }}
-          className="grid grid-cols-1 lg:grid-cols-[0.95fr_1.05fr] overflow-hidden rounded-2xl bg-[#131316]/90 backdrop-blur-xl border border-white/[0.15] shadow-[0_28px_80px_rgba(0,0,0,0.75)]"
+          className="grid grid-cols-1 lg:grid-cols-[0.95fr_1.05fr] overflow-hidden rounded-2xl bg-[#111114]/75 backdrop-blur-2xl border border-white/[0.16] shadow-[0_28px_80px_rgba(0,0,0,0.75)]"
         >
-          {/* Left Column: Luxury Bottle Visual & Member Perks */}
-          <div className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[#09090B] p-10 border-r border-white/[0.1]">
-            <div
+          {/* Left Column: Luxury Bottle Visual & Live Studio Glow */}
+          <div className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-[#0A090B]/70 p-10 border-r border-white/[0.1]">
+            <motion.div
               aria-hidden="true"
+              animate={{
+                scale: [0.95, 1.12, 0.95],
+                opacity: [0.55, 0.95, 0.55],
+              }}
+              transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
               className="pointer-events-none absolute inset-0"
               style={{
                 background:
-                  'radial-gradient(circle at 50% 45%, rgba(232, 197, 123, 0.22) 0%, rgba(9, 9, 11, 0) 68%)',
+                  'radial-gradient(circle at 50% 48%, rgba(232, 197, 123, 0.28) 0%, rgba(160, 96, 38, 0.1) 42%, transparent 72%)',
               }}
             />
 
@@ -134,8 +188,16 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
               <motion.img
                 key={isLogin ? 'login-bottle' : 'signup-bottle'}
                 initial={{ opacity: 0, scale: 0.94 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.75, ease: LUXURY_EASE }}
+                animate={{
+                  opacity: 1,
+                  scale: 1,
+                  y: [0, -7, 0],
+                }}
+                transition={{
+                  opacity: { duration: 0.75, ease: LUXURY_EASE },
+                  scale: { duration: 0.75, ease: LUXURY_EASE },
+                  y: { duration: 5.5, repeat: Infinity, ease: 'easeInOut' },
+                }}
                 src={
                   isLogin
                     ? '/images/hero-bottle.jpg'
@@ -144,11 +206,11 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
                 alt="VELORIS luxury perfume bottle"
                 style={{
                   WebkitMaskImage:
-                    'radial-gradient(ellipse 56% 74% at 50% 50%, #000 54%, transparent 92%)',
+                    'radial-gradient(ellipse 36% 68% at 50% 50%, #000 46%, transparent 82%)',
                   maskImage:
-                    'radial-gradient(ellipse 56% 74% at 50% 50%, #000 54%, transparent 92%)',
+                    'radial-gradient(ellipse 36% 68% at 50% 50%, #000 46%, transparent 82%)',
                 }}
-                className="h-64 w-auto object-contain select-none"
+                className="h-64 w-auto object-contain select-none will-change-transform"
               />
             </div>
 
