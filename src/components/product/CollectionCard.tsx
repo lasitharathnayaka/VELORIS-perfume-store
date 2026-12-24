@@ -1,8 +1,9 @@
 import { useState, type MouseEvent } from 'react';
-import { Link } from 'react-router-dom';
-import { Check, Plus } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Check, Heart, Plus } from 'lucide-react';
 import type { Perfume } from '@/types';
 import { formatPrice } from '@/utils/formatPrice';
+import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/hooks/useCart';
 import Tilt3D from '@/components/common/Tilt3D';
 
@@ -12,9 +13,29 @@ interface CollectionCardProps {
 
 export default function CollectionCard({ perfume }: CollectionCardProps) {
   const { addItem } = useCart();
+  const { user, isPerfumeSaved, toggleSavedPerfume } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [justAdded, setJustAdded] = useState(false);
 
   const primaryVariant = perfume.variants[perfume.variants.length - 1];
+  const saved = isPerfumeSaved(perfume.slug);
+
+  const handleToggleSave = (e: MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!user) {
+      navigate('/login', {
+        state: {
+          from: `${location.pathname}${location.search}`,
+          message:
+            'Please sign in or create an account to save your favourite perfumes.',
+        },
+      });
+      return;
+    }
+    toggleSavedPerfume(perfume.slug);
+  };
 
   const handleQuickAdd = (e: MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
@@ -40,6 +61,27 @@ export default function CollectionCard({ perfume }: CollectionCardProps) {
             loading="lazy"
             className="h-full w-full object-contain object-center transition-transform duration-700 ease-out group-hover:scale-[1.05]"
           />
+
+          <button
+            type="button"
+            onClick={handleToggleSave}
+            aria-label={
+              saved ? `Remove ${perfume.name} from saved` : `Save ${perfume.name}`
+            }
+            title={saved ? 'Saved in your account' : 'Save perfume'}
+            className={`absolute top-2.5 right-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-md border transition-all duration-200 cursor-pointer ${
+              saved
+                ? 'bg-[#1D1811]/90 border-[#E8C57B] text-[#E8C57B] shadow-[0_4px_14px_rgba(232,197,123,0.28)]'
+                : 'bg-black/55 border-white/[0.18] text-[#FAF7F2]/85 hover:border-[#E8C57B]/70 hover:text-[#E8C57B]'
+            }`}
+          >
+            <Heart
+              className={`w-3.5 h-3.5 transition-transform ${
+                saved ? 'fill-[#E8C57B] scale-110' : ''
+              }`}
+              strokeWidth={1.8}
+            />
+          </button>
         </div>
 
         {/* Compact Card Footer */}

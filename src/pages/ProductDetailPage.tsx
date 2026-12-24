@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Plus, ShoppingBag, X } from 'lucide-react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Heart, Plus, ShoppingBag, X } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 import { useStoreData } from '@/context/StoreDataContext';
 import { useCart } from '@/hooks/useCart';
 import { formatPrice } from '@/utils/formatPrice';
@@ -10,6 +11,9 @@ type AccordionKey = 'notes' | 'craftsmanship' | 'shipping';
 
 export default function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { user, isPerfumeSaved, toggleSavedPerfume } = useAuth();
   const { perfumes } = useStoreData();
   const perfume =
     (slug ? perfumes.find((p) => p.slug === slug) : undefined) ??
@@ -175,19 +179,51 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
-            {/* Add to Bag Button */}
+            {/* Add to Bag & Save Buttons */}
             <div className="mt-7">
-              <button
-                type="button"
-                disabled={activeVariant ? !activeVariant.inStock : false}
-                onClick={handleAddToBag}
-                className="inline-flex items-center justify-center gap-2.5 rounded-full bg-[#E8C57B] hover:bg-[#F3D797] disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.98] px-9 py-4 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#0D0C0B] transition-all duration-300 shadow-[0_10px_32px_rgba(232,197,123,0.28)] cursor-pointer"
-              >
-                <ShoppingBag className="w-4 h-4" strokeWidth={1.8} />
-                {activeVariant && !activeVariant.inStock
-                  ? 'Currently Out of Stock'
-                  : `Add to Bag — ${activeVariant ? formatPrice(activeVariant.price) : ''}`}
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  disabled={activeVariant ? !activeVariant.inStock : false}
+                  onClick={handleAddToBag}
+                  className="inline-flex items-center justify-center gap-2.5 rounded-full bg-[#E8C57B] hover:bg-[#F3D797] disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.98] px-9 py-4 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#0D0C0B] transition-all duration-300 shadow-[0_10px_32px_rgba(232,197,123,0.28)] cursor-pointer"
+                >
+                  <ShoppingBag className="w-4 h-4" strokeWidth={1.8} />
+                  {activeVariant && !activeVariant.inStock
+                    ? 'Currently Out of Stock'
+                    : `Add to Bag — ${activeVariant ? formatPrice(activeVariant.price) : ''}`}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!user) {
+                      navigate('/login', {
+                        state: {
+                          from: `${location.pathname}${location.search}`,
+                          message:
+                            'Please sign in or create an account to save your favourite perfumes.',
+                        },
+                      });
+                      return;
+                    }
+                    toggleSavedPerfume(perfume.slug);
+                  }}
+                  className={`inline-flex items-center justify-center gap-2 rounded-full border px-6 py-4 text-[11px] font-semibold tracking-[0.18em] uppercase transition-all duration-200 cursor-pointer ${
+                    isPerfumeSaved(perfume.slug)
+                      ? 'bg-[#221C13] border-[#E8C57B] text-[#E8C57B]'
+                      : 'bg-[#1B1B1E] border-white/[0.18] text-[#FAF7F2] hover:border-[#E8C57B]/70 hover:text-[#E8C57B]'
+                  }`}
+                >
+                  <Heart
+                    className={`w-4 h-4 ${
+                      isPerfumeSaved(perfume.slug) ? 'fill-[#E8C57B]' : ''
+                    }`}
+                    strokeWidth={1.8}
+                  />
+                  {isPerfumeSaved(perfume.slug) ? 'Saved' : 'Save'}
+                </button>
+              </div>
               <p className="mt-3 text-[12px] text-[#A39C92]">
                 Includes a free 2ml sample vial &amp; free island-wide delivery.
               </p>

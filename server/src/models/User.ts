@@ -18,6 +18,7 @@ export interface IUser {
   notes?: string;
   googleId?: string;
   avatar?: string;
+  savedPerfumes?: string[];
 }
 
 const userSchema = new Schema<IUser>(
@@ -39,6 +40,7 @@ const userSchema = new Schema<IUser>(
     notes: { type: String, default: '' },
     googleId: { type: String, default: '' },
     avatar: { type: String, default: '' },
+    savedPerfumes: { type: [String], default: [] },
   },
   { timestamps: true }
 );

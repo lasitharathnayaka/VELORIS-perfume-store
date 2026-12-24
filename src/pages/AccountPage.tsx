@@ -21,21 +21,15 @@ import { formatPrice } from '@/utils/formatPrice';
 
 const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-const WISHLIST_STORAGE_KEY = 'veloris_wishlist';
-
 type AccountTab = 'orders' | 'wishlist' | 'addresses' | 'support' | 'profile';
-
-const defaultWishlistSlugs = ['velvet-rose', 'midnight-oud', 'golden-amber'];
 
 export default function AccountPage() {
   const { addItem } = useCart();
-  const { user, updateProfile, signOut } = useAuth();
+  const { user, updateProfile, toggleSavedPerfume, signOut } = useAuth();
   const { perfumes, orders, tickets } = useStoreData();
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState<AccountTab>('orders');
-  const [wishlistSlugs, setWishlistSlugs] =
-    useState<string[]>(defaultWishlistSlugs);
   const [savedNotice, setSavedNotice] = useState(false);
 
   const [profileForm, setProfileForm] = useState<AuthUser>(
@@ -55,20 +49,11 @@ export default function AccountPage() {
     if (user) setProfileForm(user);
   }, [user]);
 
-  useEffect(() => {
-    try {
-      const savedWishlist = window.localStorage.getItem(WISHLIST_STORAGE_KEY);
-      if (savedWishlist) {
-        setWishlistSlugs(JSON.parse(savedWishlist) as string[]);
-      }
-    } catch {
-      // ignore localStorage errors
-    }
-  }, []);
-
   if (!user) {
     return <Navigate to="/login" replace />;
   }
+
+  const wishlistSlugs = user.savedPerfumes ?? [];
 
   const handleSaveProfile = (e: FormEvent) => {
     e.preventDefault();
@@ -83,25 +68,11 @@ export default function AccountPage() {
   };
 
   const handleRemoveWishlist = (slug: string) => {
-    const updated = wishlistSlugs.filter((item) => item !== slug);
-    setWishlistSlugs(updated);
-    try {
-      window.localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(updated));
-    } catch {
-      // ignore storage errors
-    }
+    toggleSavedPerfume(slug);
   };
 
   const handleAddMissingWishlist = () => {
-    setWishlistSlugs(defaultWishlistSlugs);
-    try {
-      window.localStorage.setItem(
-        WISHLIST_STORAGE_KEY,
-        JSON.stringify(defaultWishlistSlugs)
-      );
-    } catch {
-      // ignore storage errors
-    }
+    navigate('/shop');
   };
 
   const handleReorder = (order: AdminOrder) => {
@@ -341,16 +312,14 @@ export default function AccountPage() {
                     <h2 className="font-serif text-[26px] font-light text-[#FAF7F2]">
                       Saved Perfumes
                     </h2>
-                    {wishlistPerfumes.length < defaultWishlistSlugs.length && (
-                      <button
-                        type="button"
-                        onClick={handleAddMissingWishlist}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-[0.16em] uppercase text-[#E8C57B] hover:text-[#F3D797] cursor-pointer"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        Restore Favourites
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={handleAddMissingWishlist}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold tracking-[0.16em] uppercase text-[#E8C57B] hover:text-[#F3D797] cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Browse Perfumes
+                    </button>
                   </div>
 
                   {wishlistPerfumes.length === 0 ? (

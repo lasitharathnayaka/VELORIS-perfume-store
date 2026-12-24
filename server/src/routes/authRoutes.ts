@@ -21,6 +21,7 @@ function toClientUser(u: {
   street: string;
   city: string;
   postcode: string;
+  savedPerfumes?: string[];
 }) {
   return {
     id: String(u._id),
@@ -32,6 +33,7 @@ function toClientUser(u: {
     street: u.street,
     city: u.city,
     postcode: u.postcode,
+    savedPerfumes: u.savedPerfumes ?? [],
   };
 }
 
@@ -271,5 +273,42 @@ router.put('/profile', requireAuth, async (req: AuthenticatedRequest, res) => {
     res.status(500).json({ error: 'Failed to update profile.' });
   }
 });
+
+// POST /api/auth/saved-perfumes/:slug (Toggle Saved Perfume in MongoDB)
+router.post(
+  '/saved-perfumes/:slug',
+  requireAuth,
+  async (req: AuthenticatedRequest, res) => {
+    try {
+      const slug = String(req.params.slug || '').trim();
+      if (!slug) {
+        res.status(400).json({ error: 'Perfume slug is required.' });
+        return;
+      }
+
+      const user = await UserModel.findById(req.auth?.userId);
+      if (!user) {
+        res.status(404).json({ error: 'User not found.' });
+        return;
+      }
+
+      const current = user.savedPerfumes ?? [];
+      const exists = current.includes(slug);
+      user.savedPerfumes = exists
+        ? current.filter((s) => s !== slug)
+        : [slug, ...current];
+      await user.save();
+
+      res.json({
+        saved: !exists,
+        savedPerfumes: user.savedPerfumes,
+        user: toClientUser(user),
+      });
+    } catch (err) {
+      console.error('[SAVED PERFUMES]', err);
+      res.status(500).json({ error: 'Failed to update saved perfumes.' });
+    }
+  }
+);
 
 export default router;
