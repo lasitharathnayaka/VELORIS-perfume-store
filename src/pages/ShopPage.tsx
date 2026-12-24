@@ -1,13 +1,35 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Search, Tag } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Search,
+  SlidersHorizontal,
+  Tag,
+  X,
+} from 'lucide-react';
 import { useStoreData } from '@/context/StoreDataContext';
 import CollectionCard from '@/components/product/CollectionCard';
 
-const filterCategories = ['ALL', 'WOODY', 'FLORAL', 'OUD', 'CITRUS', 'FRESH'] as const;
+const filterCategories = [
+  'ALL',
+  'WOODY',
+  'FLORAL',
+  'OUD',
+  'ORIENTAL',
+  'CITRUS',
+  'FRESH',
+] as const;
 type FilterCategory = (typeof filterCategories)[number];
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
+type PriceFilter = 'all' | 'under-19k' | '19k-24k' | 'above-24k';
+type SizeFilter = 'all' | 30 | 50 | 100;
+type ConcentrationFilter = 'all' | 'Eau de Parfum' | 'Extrait de Parfum';
+type IntensityFilter = 'all' | 'light' | 'balanced' | 'intense';
 
 const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const ITEMS_PER_PAGE = 8;
@@ -27,7 +49,27 @@ export default function ShopPage() {
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [priceFilter, setPriceFilter] = useState<PriceFilter>('all');
+  const [sizeFilter, setSizeFilter] = useState<SizeFilter>('all');
+  const [concentrationFilter, setConcentrationFilter] =
+    useState<ConcentrationFilter>('all');
+  const [intensityFilter, setIntensityFilter] =
+    useState<IntensityFilter>('all');
   const [currentPage, setCurrentPage] = useState(1);
+
+  const activeFilterCount =
+    (priceFilter !== 'all' ? 1 : 0) +
+    (sizeFilter !== 'all' ? 1 : 0) +
+    (concentrationFilter !== 'all' ? 1 : 0) +
+    (intensityFilter !== 'all' ? 1 : 0);
+
+  const resetAdvancedFilters = () => {
+    setPriceFilter('all');
+    setSizeFilter('all');
+    setConcentrationFilter('all');
+    setIntensityFilter('all');
+  };
 
   useEffect(() => {
     const param = (searchParams.get('family')?.toUpperCase() ?? 'ALL') as FilterCategory;
@@ -56,6 +98,44 @@ export default function ShopPage() {
           perfume.keyNote.toLowerCase().includes('oud'));
 
       if (!matchesCategory) return false;
+
+      // Price range filter (based on primary 100ml display price)
+      const displayPrice =
+        perfume.variants[perfume.variants.length - 1]?.price ?? 0;
+      if (priceFilter === 'under-19k' && displayPrice >= 19000) return false;
+      if (
+        priceFilter === '19k-24k' &&
+        (displayPrice < 19000 || displayPrice > 24000)
+      )
+        return false;
+      if (priceFilter === 'above-24k' && displayPrice <= 24000) return false;
+
+      // Bottle size availability filter
+      if (
+        sizeFilter !== 'all' &&
+        !perfume.variants.some((v) => v.sizeMl === sizeFilter && v.inStock)
+      ) {
+        return false;
+      }
+
+      // Concentration filter
+      if (
+        concentrationFilter !== 'all' &&
+        perfume.concentration !== concentrationFilter
+      ) {
+        return false;
+      }
+
+      // Intensity filter
+      if (intensityFilter === 'light' && perfume.intensity >= 75) return false;
+      if (
+        intensityFilter === 'balanced' &&
+        (perfume.intensity < 75 || perfume.intensity > 85)
+      )
+        return false;
+      if (intensityFilter === 'intense' && perfume.intensity <= 85)
+        return false;
+
       if (!query) return true;
 
       const allNotes = [
@@ -87,11 +167,28 @@ export default function ShopPage() {
     }
 
     return sorted;
-  }, [perfumes, selectedCategory, searchQuery, sortBy]);
+  }, [
+    perfumes,
+    selectedCategory,
+    searchQuery,
+    sortBy,
+    priceFilter,
+    sizeFilter,
+    concentrationFilter,
+    intensityFilter,
+  ]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [selectedCategory, searchQuery, sortBy]);
+  }, [
+    selectedCategory,
+    searchQuery,
+    sortBy,
+    priceFilter,
+    sizeFilter,
+    concentrationFilter,
+    intensityFilter,
+  ]);
 
   const totalPages = Math.max(
     1,
@@ -224,7 +321,7 @@ export default function ShopPage() {
             })}
           </div>
 
-          {/* Search & Sort Controls */}
+          {/* Search, Filter & Sort Controls */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             <div className="relative flex items-center">
               <Search
@@ -236,9 +333,27 @@ export default function ShopPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search fragrances or notes..."
-                className="w-full sm:w-68 rounded-md bg-[#1B1B1E] border border-white/[0.16] focus:border-[#E8C57B] focus:ring-1 focus:ring-[#E8C57B]/35 pl-10 pr-3.5 py-2.5 text-[13px] text-[#FAF7F2] placeholder:text-[#9A9389] outline-none transition-colors"
+                className="w-full sm:w-64 rounded-md bg-[#1B1B1E] border border-white/[0.16] focus:border-[#E8C57B] focus:ring-1 focus:ring-[#E8C57B]/35 pl-10 pr-3.5 py-2.5 text-[13px] text-[#FAF7F2] placeholder:text-[#9A9389] outline-none transition-colors"
               />
             </div>
+
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((prev) => !prev)}
+              className={`inline-flex items-center justify-center gap-2 rounded-md border px-4 py-2.5 text-[12px] font-medium tracking-[0.12em] uppercase transition-colors cursor-pointer ${
+                filtersOpen || activeFilterCount > 0
+                  ? 'bg-[#221C13] border-[#E8C57B] text-[#E8C57B]'
+                  : 'bg-[#1B1B1E] border-white/[0.16] text-[#FAF7F2] hover:border-[#E8C57B]/60'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.8} />
+              <span>Filters</span>
+              {activeFilterCount > 0 && (
+                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E8C57B] px-1 text-[10px] font-bold text-[#0D0C0B]">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
 
             <div className="relative">
               <select
@@ -260,6 +375,167 @@ export default function ShopPage() {
           </div>
         </div>
 
+        {/* Expandable Luxury Filter Panel */}
+        <AnimatePresence>
+          {filtersOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.28, ease: LUXURY_EASE }}
+              className="overflow-hidden"
+            >
+              <div className="mt-5 rounded-xl bg-[#141417]/90 backdrop-blur-md border border-white/[0.14] p-5 sm:p-6">
+                <div className="flex items-center justify-between pb-4 mb-5 border-b border-white/[0.1]">
+                  <p className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#E8C57B]">
+                    Refine Fragrances
+                  </p>
+                  <div className="flex items-center gap-3">
+                    {activeFilterCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={resetAdvancedFilters}
+                        className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#E8C57B] hover:text-[#F3D797] cursor-pointer"
+                      >
+                        Clear All
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setFiltersOpen(false)}
+                      aria-label="Close filters"
+                      className="text-[#A39C92] hover:text-[#FAF7F2] cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                  {/* Price Range */}
+                  <div>
+                    <p className="text-[10.5px] font-semibold tracking-[0.16em] uppercase text-[#A39C92] mb-2.5">
+                      Price Range (LKR)
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { id: 'all', label: 'All' },
+                          { id: 'under-19k', label: 'Under Rs. 19k' },
+                          { id: '19k-24k', label: 'Rs. 19k – 24k' },
+                          { id: 'above-24k', label: 'Rs. 24k+' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setPriceFilter(opt.id)}
+                          className={`rounded-full px-3 py-1 text-[11px] font-medium border transition-colors cursor-pointer ${
+                            priceFilter === opt.id
+                              ? 'bg-[#E8C57B] border-[#E8C57B] text-[#0D0C0B]'
+                              : 'bg-[#1B1B1F] border-white/[0.14] text-[#C9C3B9] hover:border-white/[0.3]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Bottle Size */}
+                  <div>
+                    <p className="text-[10.5px] font-semibold tracking-[0.16em] uppercase text-[#A39C92] mb-2.5">
+                      Bottle Size
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { id: 'all', label: 'All' },
+                          { id: 30, label: '30ML' },
+                          { id: 50, label: '50ML' },
+                          { id: 100, label: '100ML' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={String(opt.id)}
+                          type="button"
+                          onClick={() => setSizeFilter(opt.id)}
+                          className={`rounded-full px-3 py-1 text-[11px] font-medium border transition-colors cursor-pointer ${
+                            sizeFilter === opt.id
+                              ? 'bg-[#E8C57B] border-[#E8C57B] text-[#0D0C0B]'
+                              : 'bg-[#1B1B1F] border-white/[0.14] text-[#C9C3B9] hover:border-white/[0.3]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Concentration */}
+                  <div>
+                    <p className="text-[10.5px] font-semibold tracking-[0.16em] uppercase text-[#A39C92] mb-2.5">
+                      Concentration
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { id: 'all', label: 'All' },
+                          { id: 'Eau de Parfum', label: 'Eau de Parfum' },
+                          { id: 'Extrait de Parfum', label: 'Extrait' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setConcentrationFilter(opt.id)}
+                          className={`rounded-full px-3 py-1 text-[11px] font-medium border transition-colors cursor-pointer ${
+                            concentrationFilter === opt.id
+                              ? 'bg-[#E8C57B] border-[#E8C57B] text-[#0D0C0B]'
+                              : 'bg-[#1B1B1F] border-white/[0.14] text-[#C9C3B9] hover:border-white/[0.3]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Scent Intensity */}
+                  <div>
+                    <p className="text-[10.5px] font-semibold tracking-[0.16em] uppercase text-[#A39C92] mb-2.5">
+                      Intensity
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { id: 'all', label: 'All' },
+                          { id: 'light', label: 'Light & Fresh' },
+                          { id: 'balanced', label: 'Balanced' },
+                          { id: 'intense', label: 'Intense' },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setIntensityFilter(opt.id)}
+                          className={`rounded-full px-3 py-1 text-[11px] font-medium border transition-colors cursor-pointer ${
+                            intensityFilter === opt.id
+                              ? 'bg-[#E8C57B] border-[#E8C57B] text-[#0D0C0B]'
+                              : 'bg-[#1B1B1F] border-white/[0.14] text-[#C9C3B9] hover:border-white/[0.3]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* 4-Column Product Grid */}
         <div className="mt-10">
           {filteredPerfumes.length === 0 ? (
@@ -275,6 +551,7 @@ export default function ShopPage() {
                 onClick={() => {
                   handleSelectCategory('ALL');
                   setSearchQuery('');
+                  resetAdvancedFilters();
                 }}
                 className="mt-6 rounded-full bg-[#E8C57B] hover:bg-[#F3D797] px-7 py-2.5 text-[11px] font-semibold tracking-[0.18em] uppercase text-[#0A0A0B] transition-colors cursor-pointer"
               >
