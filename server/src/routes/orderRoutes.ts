@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { OrderModel } from '../models/Order.js';
 import { PromoCodeModel } from '../models/PromoCode.js';
-import { requireAdmin } from '../middleware/auth.js';
+import { requireAdmin, requireAuth } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -32,8 +32,8 @@ router.get('/', async (_req, res) => {
   res.json(docs.map(serialize));
 });
 
-// POST /api/orders (Customer Checkout or Admin Walk-in)
-router.post('/', async (req, res) => {
+// POST /api/orders (Authenticated Customer Checkout or Admin Walk-in)
+router.post('/', requireAuth, async (req, res) => {
   try {
     const body = req.body;
     const orderNumber =

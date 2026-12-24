@@ -20,7 +20,8 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const { totalCount, openDrawer } = useCart();
   const { user } = useAuth();
-  const { perfumes, settings } = useStoreData();
+  const { perfumes, settings, promoCodes } = useStoreData();
+  const latestPromo = promoCodes.find((p) => p.active);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -60,6 +61,17 @@ export default function Navbar() {
           <span className="text-[#E8C57B] text-[8px]">◆</span>
           <span className="hidden sm:inline">{settings.announcementRight}</span>
           <span className="sm:hidden">Free Island-Wide Delivery</span>
+          {latestPromo && (
+            <>
+              <span className="hidden md:inline text-[#E8C57B] text-[8px]">◆</span>
+              <Link
+                to="/shop"
+                className="hidden md:inline text-[#E8C57B] hover:text-[#F3D797] transition-colors"
+              >
+                Use Code {latestPromo.code} — {latestPromo.description}
+              </Link>
+            </>
+          )}
         </div>
       </div>
 
@@ -71,9 +83,9 @@ export default function Navbar() {
             : 'bg-[#09090B]/70 backdrop-blur-md border-white/[0.08]'
         }`}
       >
-        <div className="mx-auto max-w-[1440px] px-6 sm:px-10 h-[70px] grid grid-cols-3 items-center">
-          {/* Left Navigation */}
-          <div className="flex items-center">
+        <div className="mx-auto max-w-[1440px] px-6 sm:px-10 h-[72px] grid grid-cols-3 items-center">
+          {/* Left: Mobile Menu + Brand Logo */}
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
@@ -83,6 +95,21 @@ export default function Navbar() {
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
 
+            <Link
+              to="/"
+              aria-label="VELORIS Home"
+              className="group flex items-center py-1"
+            >
+              <img
+                src="/images/veloris-logo.png"
+                alt="VELORIS"
+                className="h-[46px] sm:h-[52px] w-auto object-contain mix-blend-lighten transition-transform duration-300 group-hover:scale-[1.03]"
+              />
+            </Link>
+          </div>
+
+          {/* Center Navigation Links */}
+          <div className="flex justify-center">
             <nav className="hidden md:flex items-center gap-8">
               {navLinks.map((link) => (
                 <NavLink
@@ -111,21 +138,6 @@ export default function Navbar() {
                 </NavLink>
               ))}
             </nav>
-          </div>
-
-          {/* Center Brand Wordmark with Parisian Sub-label */}
-          <div className="flex justify-center">
-            <Link
-              to="/"
-              className="group flex flex-col items-center text-center"
-            >
-              <span className="font-serif text-[21px] sm:text-[24px] font-medium tracking-[0.3em] uppercase text-[#FAF7F2] leading-none group-hover:text-[#E8C57B] transition-colors duration-300">
-                VELORIS
-              </span>
-              <span className="mt-1 text-[8px] font-medium tracking-[0.36em] uppercase text-[#E8C57B]/85 leading-none">
-                Colombo · Sri Lanka
-              </span>
-            </Link>
           </div>
 
           {/* Right Utility Actions */}

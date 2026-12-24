@@ -1,4 +1,6 @@
 import { createContext, useMemo, useState, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/context/AuthContext';
 import type { CartItem, Perfume } from '@/types';
 
 interface CartContextValue {
@@ -22,6 +24,9 @@ interface CartContextValue {
 export const CartContext = createContext<CartContextValue | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [items, setItems] = useState<CartItem[]>([]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
@@ -34,6 +39,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
     unitPrice: number,
     openBag = false
   ) => {
+    if (!user) {
+      setIsDrawerOpen(false);
+      navigate('/login', {
+        state: {
+          from: `${location.pathname}${location.search}`,
+          message:
+            'Please sign in or create an account to add perfumes to your bag.',
+        },
+      });
+      return;
+    }
+
     setItems((prev) => {
       const existing = prev.find(
         (item) => item.perfume.id === perfume.id && item.sizeMl === sizeMl

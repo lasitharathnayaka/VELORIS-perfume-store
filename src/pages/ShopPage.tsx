@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ChevronDown, Search } from 'lucide-react';
+import { Check, ChevronDown, Copy, Search, Tag } from 'lucide-react';
 import { useStoreData } from '@/context/StoreDataContext';
 import CollectionCard from '@/components/product/CollectionCard';
 
@@ -12,7 +12,12 @@ type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name-asc';
 const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export default function ShopPage() {
-  const { perfumes } = useStoreData();
+  const { perfumes, promoCodes } = useStoreData();
+  const activePromos = useMemo(
+    () => promoCodes.filter((p) => p.active),
+    [promoCodes]
+  );
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const initialFamily = (searchParams.get('family')?.toUpperCase() ?? 'ALL') as FilterCategory;
 
@@ -82,6 +87,14 @@ export default function ShopPage() {
     return sorted;
   }, [perfumes, selectedCategory, searchQuery, sortBy]);
 
+  const handleCopyPromo = (code: string) => {
+    navigator.clipboard?.writeText(code).catch(() => {});
+    setCopiedCode(code);
+    window.setTimeout(() => {
+      setCopiedCode((prev) => (prev === code ? null : prev));
+    }, 2000);
+  };
+
   return (
     <section className="min-h-screen bg-transparent text-[#FAF7F2] pt-32 pb-20">
       <div className="mx-auto max-w-[1240px] px-6 sm:px-10">
@@ -105,6 +118,60 @@ export default function ShopPage() {
             {filteredPerfumes.length === 1 ? 'fragrance' : 'fragrances'}
           </p>
         </motion.div>
+
+        {/* Active Studio Promotions Banner */}
+        {activePromos.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: LUXURY_EASE }}
+            className="mt-7 rounded-xl bg-[#151310]/85 backdrop-blur-md border border-[#E8C57B]/30 p-4 sm:px-5"
+          >
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="flex items-center gap-2 shrink-0">
+                <Tag className="w-4 h-4 text-[#E8C57B]" strokeWidth={1.8} />
+                <span className="text-[10.5px] font-semibold tracking-[0.2em] uppercase text-[#E8C57B]">
+                  Active Offers
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                {activePromos.map((promo) => {
+                  const isCopied = copiedCode === promo.code;
+                  return (
+                    <button
+                      key={promo.id}
+                      type="button"
+                      onClick={() => handleCopyPromo(promo.code)}
+                      title="Click to copy promo code"
+                      className="inline-flex items-center gap-2 rounded-full bg-[#1E1A14] hover:bg-[#272118] border border-[#E8C57B]/40 px-3.5 py-1.5 text-[11.5px] text-[#FAF7F2] transition-colors cursor-pointer"
+                    >
+                      <span className="font-semibold tracking-[0.12em] uppercase text-[#E8C57B]">
+                        {promo.code}
+                      </span>
+                      <span className="text-[#C9C3B9] hidden sm:inline">
+                        · {promo.description}
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.12em] text-[#A39C92] border-l border-white/[0.12] pl-2">
+                        {isCopied ? (
+                          <>
+                            <Check className="w-3 h-3 text-emerald-300" />
+                            <span className="text-emerald-300">Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3 h-3" />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </motion.div>
+        )}
 
         {/* Filter, Search, and Sort Toolbar */}
         <div className="mt-8 flex flex-col lg:flex-row lg:items-center justify-between gap-5 pb-8 border-b border-white/[0.12]">

@@ -2,12 +2,14 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/hooks/useCart';
 import { formatPrice } from '@/utils/formatPrice';
 
 const LUXURY_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export default function CartDrawer() {
+  const { user } = useAuth();
   const {
     items,
     isDrawerOpen,
@@ -194,11 +196,20 @@ export default function CartDrawer() {
                 </p>
 
                 <Link
-                  to="/checkout"
+                  to={user ? '/checkout' : '/login'}
+                  state={
+                    user
+                      ? undefined
+                      : {
+                          from: '/checkout',
+                          message:
+                            'Please sign in or create an account to complete your purchase.',
+                        }
+                  }
                   onClick={closeDrawer}
                   className="mt-5 flex w-full items-center justify-center rounded-full bg-[#E8C57B] hover:bg-[#F3D797] active:scale-[0.99] py-3.5 text-[11px] font-semibold tracking-[0.2em] uppercase text-[#0D0C0B] transition-all duration-200 shadow-[0_8px_28px_rgba(232,197,123,0.28)]"
                 >
-                  Proceed to Checkout
+                  {user ? 'Proceed to Checkout' : 'Sign In to Checkout'}
                 </Link>
               </div>
             )}
