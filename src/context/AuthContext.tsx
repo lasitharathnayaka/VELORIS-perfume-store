@@ -19,6 +19,7 @@ export interface AuthUser {
   street: string;
   city: string;
   postcode: string;
+  savedPerfumes?: string[];
 }
 
 interface StoredAccount {
@@ -49,6 +50,8 @@ interface AuthContextValue {
     accessToken?: string;
   }) => Promise<AuthResult>;
   updateProfile: (updated: AuthUser) => void;
+  toggleSavedPerfume: (slug: string) => boolean;
+  isPerfumeSaved: (slug: string) => boolean;
   signOut: () => void;
 }
 
@@ -319,13 +322,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const isPerfumeSaved = (slug: string): boolean => {
+    return Boolean(user?.savedPerfumes?.includes(slug));
+  };
+
+  const toggleSavedPerfume = (slug: string): boolean => {
+    if (!user) return false;
+    const current = user.savedPerfumes ?? [];
+    const exists = current.includes(slug);
+    const nextSaved = exists
+      ? current.filter((s) => s !== slug)
+      : [slug, ...current];
+
+    persist({
+      ...user,
+      savedPerfumes: nextSaved,
+    });
+
+    if (getAuthToken()) {
+      apiRequest<{ user: AuthUser }>(`/auth/saved-perfumes/${slug}`, {
+        method: 'POST',
+      })
+        .then(({ user: serverUser }) => {
+          persist(serverUser);
+        })
+        .catch(() => {
+          // optimistic state already persisted
+        });
+    }
+
+    return true;
+  };
+
   const signOut = () => {
     persist(null);
   };
 
   return (
     <AuthContext.Provider
-      value={{ user, signIn, signUp, signInWithGoogle, updateProfile, signOut }}
+      value={{
+        user,
+        signIn,
+        signUp,
+        signInWithGoogle,
+        updateProfile,
+        toggleSavedPerfume,
+        isPerfumeSaved,
+        signOut,
+      }}
     >
       {children}
     </AuthContext.Provider>
