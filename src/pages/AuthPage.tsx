@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -25,6 +25,12 @@ interface AuthPageProps {
 
 export default function AuthPage({ initialMode }: AuthPageProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectState = location.state as {
+    from?: string;
+    message?: string;
+  } | null;
+  const redirectTarget = redirectState?.from || '/';
   const { signIn, signUp, signInWithGoogle } = useAuth();
 
   const isLogin = initialMode === 'login';
@@ -56,7 +62,7 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
           setError(result.error ?? 'Google sign-in failed.');
           return;
         }
-        navigate(result.role === 'admin' ? '/admin' : '/');
+        navigate(result.role === 'admin' ? '/admin' : redirectTarget);
       } finally {
         setSubmitting(false);
       }
@@ -96,7 +102,7 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
           setError(result.error ?? 'Could not create account.');
           return;
         }
-        navigate('/');
+        navigate(redirectTarget);
         return;
       }
 
@@ -106,8 +112,8 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
         return;
       }
 
-      // Automatically route based on credentials: Admin -> /admin, Customer -> /
-      navigate(result.role === 'admin' ? '/admin' : '/');
+      // Automatically route based on credentials: Admin -> /admin, Customer -> intended route or /
+      navigate(result.role === 'admin' ? '/admin' : redirectTarget);
     } finally {
       setSubmitting(false);
     }
@@ -276,6 +282,7 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
             <div className="grid grid-cols-2 rounded-full bg-[#1B1B1F] p-1 border border-white/[0.1] mb-7">
               <Link
                 to="/login"
+                state={redirectState ?? undefined}
                 onClick={() => setError('')}
                 className={`rounded-full py-2.5 text-center text-[11px] font-semibold tracking-[0.18em] uppercase transition-all ${
                   isLogin
@@ -287,6 +294,7 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
               </Link>
               <Link
                 to="/signup"
+                state={redirectState ?? undefined}
                 onClick={() => setError('')}
                 className={`rounded-full py-2.5 text-center text-[11px] font-semibold tracking-[0.18em] uppercase transition-all ${
                   !isLogin
@@ -317,6 +325,12 @@ export default function AuthPage({ initialMode }: AuthPageProps) {
                     ? 'Enter your email and password to continue.'
                     : 'Join VELORIS Colombo for seamless shopping across Sri Lanka.'}
                 </p>
+
+                {redirectState?.message && !error && (
+                  <div className="mt-5 rounded-lg bg-[#1D1812] border border-[#E8C57B]/50 px-4 py-3 text-[13px] text-[#E8C57B]">
+                    {redirectState.message}
+                  </div>
+                )}
 
                 {error && (
                   <div className="mt-5 rounded-lg bg-red-500/12 border border-red-400/40 px-4 py-3 text-[13px] text-red-200">

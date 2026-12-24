@@ -1,32 +1,31 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { Check, Crown, Edit3, Plus, Search, Trash2, X } from 'lucide-react';
+import {
+  Check,
+  Crown,
+  Eye,
+  Mail,
+  MapPin,
+  Phone,
+  Search,
+  ShoppingBag,
+  Trash2,
+  User,
+  X,
+} from 'lucide-react';
 import { useStoreData } from '@/context/StoreDataContext';
 import { formatPrice } from '@/utils/formatPrice';
 import type { AdminCustomer } from '@/types/admin';
 
-const emptyCustomer: AdminCustomer = {
-  id: '',
-  name: '',
-  email: '',
-  phone: '+94 77 ',
-  city: 'Colombo 07',
-  address: '',
-  tier: 'Member',
-  totalOrders: 0,
-  totalSpent: 0,
-  joinedDate: 'Dec 2026',
-  notes: '',
-};
-
 export default function AdminCustomersTab() {
-  const { customers, addCustomer, updateCustomer, deleteCustomer } =
-    useStoreData();
+  const { customers, updateCustomer, deleteCustomer } = useStoreData();
 
   const [search, setSearch] = useState('');
   const [tierFilter, setTierFilter] = useState<'ALL' | 'VIP' | 'Member'>('ALL');
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState<AdminCustomer>(emptyCustomer);
+  const [viewingCustomer, setViewingCustomer] = useState<AdminCustomer | null>(
+    null
+  );
+  const [selectedTier, setSelectedTier] = useState<'VIP' | 'Member'>('Member');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -42,39 +41,27 @@ export default function AdminCustomersTab() {
     });
   }, [customers, search, tierFilter]);
 
-  const openCreate = () => {
-    setEditingId(null);
-    setForm(emptyCustomer);
-    setModalOpen(true);
+  const openCustomerDetails = (customer: AdminCustomer) => {
+    setViewingCustomer(customer);
+    setSelectedTier(customer.tier);
   };
 
-  const openEdit = (customer: AdminCustomer) => {
-    setEditingId(customer.id);
-    setForm({ ...customer });
-    setModalOpen(true);
+  const handleQuickTierChange = (
+    customer: AdminCustomer,
+    tier: 'VIP' | 'Member'
+  ) => {
+    updateCustomer(customer.id, { ...customer, tier });
   };
 
-  const handleSave = (e: FormEvent) => {
+  const handleSaveTier = (e: FormEvent) => {
     e.preventDefault();
-    if (!form.name.trim() || !form.email.trim()) return;
-
-    const built: AdminCustomer = {
-      ...form,
-      id: editingId ?? `cust-${Date.now()}`,
-      name: form.name.trim(),
-      email: form.email.trim(),
-    };
-
-    if (editingId) {
-      updateCustomer(editingId, built);
-    } else {
-      addCustomer(built);
-    }
-    setModalOpen(false);
+    if (!viewingCustomer) return;
+    updateCustomer(viewingCustomer.id, {
+      ...viewingCustomer,
+      tier: selectedTier,
+    });
+    setViewingCustomer(null);
   };
-
-  const inputClass =
-    'w-full rounded-md bg-[#1B1B20] border border-white/[0.15] focus:border-[#E8C57B] px-3.5 py-2.5 text-[13px] text-[#FAF7F2] outline-none';
 
   return (
     <div className="space-y-6">
@@ -110,14 +97,10 @@ export default function AdminCustomersTab() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-2 rounded-full bg-[#E8C57B] hover:bg-[#F3D797] px-6 py-2.5 text-[11px] font-semibold tracking-[0.18em] uppercase text-[#0D0C0B] cursor-pointer"
-        >
-          <Plus className="w-4 h-4" strokeWidth={2.2} />
-          Add Customer
-        </button>
+        <p className="text-[12px] text-[#8E877D]">
+          Showing {filtered.length} registered client
+          {filtered.length === 1 ? '' : 's'}
+        </p>
       </div>
 
       {/* Customers Table */}
@@ -127,7 +110,7 @@ export default function AdminCustomersTab() {
             <tr className="border-b border-white/[0.1] bg-[#18181C] text-[10px] font-semibold tracking-[0.16em] uppercase text-[#A39C92]">
               <th className="py-3.5 px-4">Client</th>
               <th className="py-3.5 px-4">Contact &amp; Location</th>
-              <th className="py-3.5 px-4">Tier</th>
+              <th className="py-3.5 px-4">Membership Tier</th>
               <th className="py-3.5 px-4">Orders &amp; Spend</th>
               <th className="py-3.5 px-4 text-right">Actions</th>
             </tr>
@@ -136,10 +119,11 @@ export default function AdminCustomersTab() {
             {filtered.map((c) => (
               <tr
                 key={c.id}
-                className="hover:bg-white/[0.02] transition-colors"
+                onClick={() => openCustomerDetails(c)}
+                className="hover:bg-[#E8C57B]/[0.04] transition-colors cursor-pointer group"
               >
                 <td className="py-4 px-4">
-                  <p className="font-serif text-[18px] text-[#FAF7F2]">
+                  <p className="font-serif text-[18px] text-[#FAF7F2] group-hover:text-[#E8C57B] transition-colors">
                     {c.name}
                   </p>
                   <p className="text-[11px] text-[#8E877D]">
@@ -154,17 +138,32 @@ export default function AdminCustomersTab() {
                   </p>
                 </td>
 
-                <td className="py-4 px-4">
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] border ${
+                <td
+                  className="py-4 px-4"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <select
+                    value={c.tier}
+                    onChange={(e) =>
+                      handleQuickTierChange(
+                        c,
+                        e.target.value as 'VIP' | 'Member'
+                      )
+                    }
+                    aria-label={`Change membership tier for ${c.name}`}
+                    className={`rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] border outline-none cursor-pointer ${
                       c.tier === 'VIP'
                         ? 'bg-[#E8C57B]/15 border-[#E8C57B]/45 text-[#E8C57B]'
-                        : 'bg-white/[0.05] border-white/[0.14] text-[#C9C3B9]'
+                        : 'bg-white/[0.05] border-white/[0.16] text-[#C9C3B9]'
                     }`}
                   >
-                    {c.tier === 'VIP' && <Crown className="w-3 h-3" />}
-                    {c.tier}
-                  </span>
+                    <option value="Member" className="bg-[#141417] text-white">
+                      Member
+                    </option>
+                    <option value="VIP" className="bg-[#141417] text-white">
+                      VIP
+                    </option>
+                  </select>
                 </td>
 
                 <td className="py-4 px-4">
@@ -176,24 +175,50 @@ export default function AdminCustomersTab() {
                   </p>
                 </td>
 
-                <td className="py-4 px-4">
+                <td
+                  className="py-4 px-4"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <div className="flex items-center justify-end gap-2">
                     <button
                       type="button"
-                      onClick={() => openEdit(c)}
-                      title="Edit Customer"
+                      onClick={() => openCustomerDetails(c)}
+                      title="View Customer Details"
                       className="p-2 rounded-lg text-[#E8C57B] hover:bg-[#E8C57B]/15 cursor-pointer"
                     >
-                      <Edit3 className="w-4 h-4" />
+                      <Eye className="w-4 h-4" />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => deleteCustomer(c.id)}
-                      title="Delete Customer"
-                      className="p-2 rounded-lg text-[#A39C92] hover:bg-red-500/15 hover:text-red-300 cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+
+                    {confirmDeleteId === c.id ? (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            deleteCustomer(c.id);
+                            setConfirmDeleteId(null);
+                          }}
+                          className="rounded bg-red-500 px-2.5 py-1 text-[10px] font-semibold uppercase text-white cursor-pointer"
+                        >
+                          Delete
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="p-1 text-[#A39C92] cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(c.id)}
+                        title="Delete Customer"
+                        className="p-2 rounded-lg text-[#A39C92] hover:bg-red-500/15 hover:text-red-300 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -202,155 +227,160 @@ export default function AdminCustomersTab() {
         </table>
       </div>
 
-      {/* ADD / EDIT CUSTOMER MODAL */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
-          <div className="max-h-[90vh] w-full max-w-[560px] overflow-y-auto rounded-2xl bg-[#131317] border border-white/[0.16] p-6 sm:p-8">
-            <div className="flex items-center justify-between pb-4 border-b border-white/[0.1]">
-              <h3 className="font-serif text-[26px] text-[#FAF7F2]">
-                {editingId ? 'Edit Client Record' : 'Add New Client'}
-              </h3>
+      {/* VIEW CUSTOMER DETAILS & UPDATE TIER MODAL */}
+      {viewingCustomer && (
+        <div
+          onClick={() => setViewingCustomer(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs"
+        >
+          <div
+            data-lenis-prevent
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] w-full max-w-[580px] overflow-y-auto overscroll-contain rounded-2xl bg-[#131317] border border-white/[0.16] p-6 sm:p-8 shadow-[0_28px_80px_rgba(0,0,0,0.85)]"
+          >
+            <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/[0.1]">
+              <div>
+                <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#E8C57B]">
+                  Client Profile · Joined {viewingCustomer.joinedDate}
+                </p>
+                <h3 className="mt-1 font-serif text-[28px] text-[#FAF7F2] leading-tight">
+                  {viewingCustomer.name}
+                </h3>
+              </div>
               <button
                 type="button"
-                onClick={() => setModalOpen(false)}
+                onClick={() => setViewingCustomer(null)}
+                aria-label="Close client profile"
                 className="p-2 text-[#A39C92] hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="mt-5 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] uppercase tracking-[0.14em] text-[#B5AEA4] mb-1">
-                    Full Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={form.name}
-                    onChange={(e) => setForm({ ...form, name: e.target.value })}
-                    className={inputClass}
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] uppercase tracking-[0.14em] text-[#B5AEA4] mb-1">
-                    Membership Tier
-                  </label>
-                  <select
-                    value={form.tier}
-                    onChange={(e) =>
-                      setForm({
-                        ...form,
-                        tier: e.target.value as 'VIP' | 'Member',
-                      })
-                    }
-                    className={inputClass}
-                  >
-                    <option value="Member">Member</option>
-                    <option value="VIP">VIP Client</option>
-                  </select>
-                </div>
-              </div>
+            {/* Client Information (View-Only) */}
+            <div className="mt-5 rounded-xl bg-[#18181D] border border-white/[0.1] p-4 sm:p-5">
+              <p className="mb-3.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#E8C57B]">
+                Customer Information
+              </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] uppercase tracking-[0.14em] text-[#B5AEA4] mb-1">
-                    Email Address *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={form.email}
-                    onChange={(e) =>
-                      setForm({ ...form, email: e.target.value })
-                    }
-                    className={inputClass}
-                  />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-[13px]">
+                <div className="rounded-lg bg-[#121216] border border-white/[0.08] px-3.5 py-2.5">
+                  <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#8E877D]">
+                    <User className="w-3 h-3 text-[#E8C57B]" />
+                    Full Name
+                  </p>
+                  <p className="mt-1 font-medium text-[#FAF7F2]">
+                    {viewingCustomer.name}
+                  </p>
                 </div>
-                <div>
-                  <label className="block text-[11px] uppercase tracking-[0.14em] text-[#B5AEA4] mb-1">
+
+                <div className="rounded-lg bg-[#121216] border border-white/[0.08] px-3.5 py-2.5">
+                  <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#8E877D]">
+                    <Mail className="w-3 h-3 text-[#E8C57B]" />
+                    Email Address
+                  </p>
+                  <p className="mt-1 font-medium text-[#FAF7F2] break-all">
+                    {viewingCustomer.email}
+                  </p>
+                </div>
+
+                <div className="rounded-lg bg-[#121216] border border-white/[0.08] px-3.5 py-2.5">
+                  <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#8E877D]">
+                    <Phone className="w-3 h-3 text-[#E8C57B]" />
                     Phone / WhatsApp
-                  </label>
-                  <input
-                    type="text"
-                    value={form.phone}
-                    onChange={(e) =>
-                      setForm({ ...form, phone: e.target.value })
-                    }
-                    className={inputClass}
-                  />
+                  </p>
+                  <p className="mt-1 font-medium text-[#FAF7F2]">
+                    {viewingCustomer.phone || 'Not provided'}
+                  </p>
+                </div>
+
+                <div className="rounded-lg bg-[#121216] border border-white/[0.08] px-3.5 py-2.5">
+                  <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#8E877D]">
+                    <MapPin className="w-3 h-3 text-[#E8C57B]" />
+                    Location &amp; Address
+                  </p>
+                  <p className="mt-1 font-medium text-[#FAF7F2]">
+                    {viewingCustomer.address || viewingCustomer.city || 'Not provided'}
+                  </p>
+                </div>
+
+                <div className="sm:col-span-2 rounded-lg bg-[#121216] border border-white/[0.08] px-3.5 py-2.5 flex items-center justify-between">
+                  <div>
+                    <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#8E877D]">
+                      <ShoppingBag className="w-3 h-3 text-[#E8C57B]" />
+                      Order History
+                    </p>
+                    <p className="mt-1 font-medium text-[#FAF7F2]">
+                      {viewingCustomer.totalOrders} completed order
+                      {viewingCustomer.totalOrders === 1 ? '' : 's'}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#8E877D]">
+                      Total Spend
+                    </p>
+                    <p className="mt-1 text-[16px] font-semibold text-[#E8C57B]">
+                      {formatPrice(viewingCustomer.totalSpent)}
+                    </p>
+                  </div>
                 </div>
               </div>
+            </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] uppercase tracking-[0.14em] text-[#B5AEA4] mb-1">
-                    City
-                  </label>
-                  <input
-                    type="text"
-                    value={form.city}
-                    onChange={(e) => setForm({ ...form, city: e.target.value })}
-                    className={inputClass}
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] uppercase tracking-[0.14em] text-[#B5AEA4] mb-1">
-                    Total Spend (Rs.)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={form.totalSpent}
-                    onChange={(e) =>
-                      setForm({ ...form, totalSpent: Number(e.target.value) })
-                    }
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-
+            {/* Membership Tier Control (Editable by Admin) */}
+            <form onSubmit={handleSaveTier} className="mt-5 space-y-4">
               <div>
-                <label className="block text-[11px] uppercase tracking-[0.14em] text-[#B5AEA4] mb-1">
-                  Delivery Address
+                <label className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B5AEA4] mb-2">
+                  <Crown className="w-3.5 h-3.5 text-[#E8C57B]" />
+                  Membership Tier
                 </label>
-                <input
-                  type="text"
-                  value={form.address}
-                  onChange={(e) =>
-                    setForm({ ...form, address: e.target.value })
-                  }
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] uppercase tracking-[0.14em] text-[#B5AEA4] mb-1">
-                  Client Scent Preferences / Notes
-                </label>
-                <textarea
-                  rows={2}
-                  value={form.notes ?? ''}
-                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                  className={inputClass}
-                />
+                <div className="grid grid-cols-2 gap-3">
+                  {(['Member', 'VIP'] as const).map((tierOption) => {
+                    const active = selectedTier === tierOption;
+                    return (
+                      <button
+                        key={tierOption}
+                        type="button"
+                        onClick={() => setSelectedTier(tierOption)}
+                        className={`rounded-xl border px-4 py-3 text-left transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#E8C57B]/15 border-[#E8C57B] text-[#FAF7F2]'
+                            : 'bg-[#18181D] border-white/[0.12] text-[#A39C92] hover:border-white/[0.28]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[12px] font-semibold uppercase tracking-[0.16em]">
+                            {tierOption === 'VIP' ? 'VIP Client' : 'Member'}
+                          </span>
+                          {tierOption === 'VIP' && (
+                            <Crown className="w-4 h-4 text-[#E8C57B]" />
+                          )}
+                        </div>
+                        <p className="mt-1 text-[11px] text-[#8E877D]">
+                          {tierOption === 'VIP'
+                            ? 'Priority studio service & exclusive perks'
+                            : 'Standard registered VELORIS client'}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="flex justify-end gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setModalOpen(false)}
+                  onClick={() => setViewingCustomer(null)}
                   className="rounded-full border border-white/[0.18] px-6 py-2.5 text-[11px] uppercase tracking-[0.16em] text-[#C9C3B9] cursor-pointer"
                 >
-                  Cancel
+                  Close
                 </button>
                 <button
                   type="submit"
                   className="inline-flex items-center gap-2 rounded-full bg-[#E8C57B] hover:bg-[#F3D797] px-7 py-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0D0C0B] cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
-                  Save Client
+                  Update Tier
                 </button>
               </div>
             </form>

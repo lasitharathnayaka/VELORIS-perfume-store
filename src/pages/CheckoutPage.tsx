@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, Lock, Tag } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/hooks/useCart';
 import { useStoreData } from '@/context/StoreDataContext';
 import { formatPrice } from '@/utils/formatPrice';
@@ -18,6 +19,7 @@ const stepLabels: { step: CheckoutStep; number: string; label: string }[] = [
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { items, subtotal, openDrawer, clearCart } = useCart();
   const {
     perfumes,
@@ -43,11 +45,13 @@ export default function CheckoutPage() {
   ];
 
   const [step, setStep] = useState<CheckoutStep>(1);
-  const [fullName, setFullName] = useState('Kasun Perera');
-  const [email, setEmail] = useState('kasun.perera@veloris.lk');
-  const [street, setStreet] = useState('42 Ward Place, Cinnamon Gardens');
-  const [city, setCity] = useState('Colombo 07');
-  const [postalCode, setPostalCode] = useState('00700');
+  const [fullName, setFullName] = useState(user?.name || '');
+  const [email, setEmail] = useState(user?.email || '');
+  const [street, setStreet] = useState(
+    user?.street || '42 Ward Place, Cinnamon Gardens'
+  );
+  const [city, setCity] = useState(user?.city || 'Colombo 07');
+  const [postalCode, setPostalCode] = useState(user?.postcode || '00700');
   const [deliveryMethod, setDeliveryMethod] =
     useState<DeliveryMethod>('complimentary');
   const [sampleChoice, setSampleChoice] = useState('Silver Iris (2ml)');
@@ -62,6 +66,20 @@ export default function CheckoutPage() {
     total: number;
     orderId: string;
   } | null>(null);
+
+  if (!user) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{
+          from: '/checkout',
+          message:
+            'Please sign in or create an account to complete your purchase.',
+        }}
+      />
+    );
+  }
 
   const displayItems =
     step === 4 && confirmedSnapshot
@@ -642,6 +660,44 @@ export default function CheckoutPage() {
                   >
                     {promoMessage}
                   </p>
+                )}
+
+                {promoCodes.some((p) => p.active) && (
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] uppercase tracking-[0.14em] text-[#8E877D] mr-1">
+                      Available:
+                    </span>
+                    {promoCodes
+                      .filter((p) => p.active)
+                      .map((promo) => (
+                        <button
+                          key={promo.id}
+                          type="button"
+                          onClick={() => {
+                            setPromoInput(promo.code);
+                            if (baseSubtotal < promo.minOrder) {
+                              setPromoMessage(
+                                `Minimum order of ${formatPrice(promo.minOrder)} required for ${promo.code}.`
+                              );
+                              setAppliedPromoCode(null);
+                            } else {
+                              setAppliedPromoCode(promo.code);
+                              setPromoMessage(
+                                `Applied ${promo.code}: ${promo.description}`
+                              );
+                            }
+                          }}
+                          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer ${
+                            appliedPromoCode?.toUpperCase() ===
+                            promo.code.toUpperCase()
+                              ? 'bg-[#E8C57B] border-[#E8C57B] text-[#0D0C0B]'
+                              : 'bg-[#1B1B1E] border-[#E8C57B]/35 text-[#E8C57B] hover:border-[#E8C57B]'
+                          }`}
+                        >
+                          {promo.code}
+                        </button>
+                      ))}
+                  </div>
                 )}
               </div>
             )}

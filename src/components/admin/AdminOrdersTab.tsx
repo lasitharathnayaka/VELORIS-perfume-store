@@ -1,10 +1,16 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import {
   Check,
+  ExternalLink,
   Eye,
+  Mail,
+  MapPin,
+  Package,
+  Phone,
   Plus,
   Search,
   Trash2,
+  User,
   X,
 } from 'lucide-react';
 import { useStoreData } from '@/context/StoreDataContext';
@@ -207,10 +213,13 @@ export default function AdminOrdersTab() {
             {filtered.map((order) => (
               <tr
                 key={order.id}
-                className="hover:bg-white/[0.02] transition-colors"
+                onClick={() => setViewingOrder({ ...order })}
+                className="hover:bg-[#E8C57B]/[0.04] transition-colors cursor-pointer group"
               >
                 <td className="py-4 px-4">
-                  <p className="font-semibold text-[#FAF7F2]">{order.id}</p>
+                  <p className="font-semibold text-[#FAF7F2] group-hover:text-[#E8C57B] transition-colors">
+                    {order.id}
+                  </p>
                   <p className="text-[11px] text-[#8E877D]">{order.date}</p>
                 </td>
 
@@ -241,7 +250,10 @@ export default function AdminOrdersTab() {
                   )}
                 </td>
 
-                <td className="py-4 px-4">
+                <td
+                  className="py-4 px-4"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <select
                     value={order.status}
                     onChange={(e) =>
@@ -267,7 +279,10 @@ export default function AdminOrdersTab() {
                   </select>
                 </td>
 
-                <td className="py-4 px-4">
+                <td
+                  className="py-4 px-4"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <div className="flex items-center justify-end gap-2">
                     <button
                       type="button"
@@ -318,45 +333,227 @@ export default function AdminOrdersTab() {
 
       {/* VIEW / EDIT ORDER MODAL */}
       {viewingOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
-          <div className="max-h-[90vh] w-full max-w-[600px] overflow-y-auto rounded-2xl bg-[#131317] border border-white/[0.16] p-6 sm:p-8">
-            <div className="flex items-center justify-between pb-4 border-b border-white/[0.1]">
+        <div
+          onClick={() => setViewingOrder(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs"
+        >
+          <div
+            data-lenis-prevent
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] w-full max-w-[700px] overflow-y-auto overscroll-contain rounded-2xl bg-[#131317] border border-white/[0.16] p-6 sm:p-8 shadow-[0_28px_80px_rgba(0,0,0,0.85)]"
+          >
+            <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/[0.1]">
               <div>
-                <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#E8C57B]">
-                  Order Details · {viewingOrder.date}
-                </p>
-                <h3 className="mt-1 font-serif text-[26px] text-[#FAF7F2]">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#E8C57B]">
+                    Order Details · {viewingOrder.date}
+                  </p>
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${statusBadgeClass(
+                      viewingOrder.status
+                    )}`}
+                  >
+                    {viewingOrder.status}
+                  </span>
+                </div>
+                <h3 className="mt-1 font-serif text-[28px] text-[#FAF7F2] leading-tight">
                   {viewingOrder.id}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setViewingOrder(null)}
+                aria-label="Close order details"
                 className="p-2 text-[#A39C92] hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
+            {/* Ordered Perfumes Visual Showcase */}
+            <div className="mt-5 rounded-xl bg-[#18181D] border border-white/[0.1] p-4 sm:p-5 space-y-3.5">
+              <div className="flex items-center justify-between">
+                <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#E8C57B]">
+                  <Package className="w-3.5 h-3.5" />
+                  Ordered Perfumes ({viewingOrder.items.reduce((sum, i) => sum + i.quantity, 0)}{' '}
+                  {viewingOrder.items.reduce((sum, i) => sum + i.quantity, 0) === 1
+                    ? 'Bottle'
+                    : 'Bottles'})
+                </p>
+                <span className="text-[11px] text-[#8E877D]">
+                  LKR Pricing Breakdown
+                </span>
+              </div>
+
+              <div className="space-y-3">
+                {viewingOrder.items.map((item, idx) => {
+                  const catalogPerfume = perfumes.find(
+                    (p) =>
+                      p.slug === item.slug ||
+                      p.name.toLowerCase() === item.name.toLowerCase()
+                  );
+                  const imageUrl =
+                    item.image || catalogPerfume?.images[0] || '/images/hero-bottle.jpg';
+
+                  return (
+                    <div
+                      key={idx}
+                      className="flex flex-col sm:flex-row gap-4 rounded-xl bg-[#121216] border border-white/[0.1] p-3.5"
+                    >
+                      <div className="h-24 w-20 shrink-0 overflow-hidden rounded-lg bg-[#09090B] border border-white/[0.12]">
+                        <img
+                          src={imageUrl}
+                          alt={item.name}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 className="font-serif text-[20px] text-[#FAF7F2] leading-tight">
+                                {item.name}
+                              </h4>
+                              <span className="rounded-full bg-[#E8C57B]/15 border border-[#E8C57B]/40 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#E8C57B]">
+                                {item.sizeMl}ML
+                              </span>
+                              <span className="rounded-full bg-white/[0.06] border border-white/[0.12] px-2.5 py-0.5 text-[10px] font-medium text-[#D4CEC4]">
+                                Qty: {item.quantity}
+                              </span>
+                            </div>
+
+                            {catalogPerfume && (
+                              <p className="mt-1 text-[11px] font-medium tracking-[0.12em] uppercase text-[#A39C92]">
+                                {catalogPerfume.concentration} · {catalogPerfume.family} ·{' '}
+                                {catalogPerfume.keyNote}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="text-right shrink-0">
+                            <p className="text-[15px] font-semibold text-[#FAF7F2]">
+                              {formatPrice(item.unitPrice * item.quantity)}
+                            </p>
+                            <p className="text-[11px] text-[#8E877D]">
+                              {formatPrice(item.unitPrice)} each
+                            </p>
+                          </div>
+                        </div>
+
+                        {catalogPerfume && (
+                          <div className="mt-2.5 pt-2.5 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-[#B5AEA4]">
+                            <p className="truncate max-w-[400px]">
+                              <span className="text-[#8E877D]">Notes:</span>{' '}
+                              {[
+                                ...catalogPerfume.notes.top.slice(0, 2),
+                                ...catalogPerfume.notes.heart.slice(0, 1),
+                                ...catalogPerfume.notes.base.slice(0, 1),
+                              ].join(' · ')}
+                            </p>
+                            <a
+                              href={`/product/${catalogPerfume.slug}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-[10.5px] font-medium uppercase tracking-[0.14em] text-[#E8C57B] hover:text-[#F3D797]"
+                            >
+                              View Perfume
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Financial Summary */}
+              <div className="pt-3 border-t border-white/[0.1] space-y-1.5 text-[13px]">
+                <div className="flex items-center justify-between text-[#B5AEA4]">
+                  <span>Subtotal</span>
+                  <span>
+                    {formatPrice(viewingOrder.subtotal ?? viewingOrder.total)}
+                  </span>
+                </div>
+                {viewingOrder.discountAmount ? (
+                  <div className="flex items-center justify-between text-emerald-300">
+                    <span>
+                      Discount
+                      {viewingOrder.promoCode ? ` (${viewingOrder.promoCode})` : ''}
+                    </span>
+                    <span>-{formatPrice(viewingOrder.discountAmount)}</span>
+                  </div>
+                ) : null}
+                <div className="flex items-center justify-between text-[#B5AEA4]">
+                  <span>Delivery Fee</span>
+                  <span>
+                    {(viewingOrder.deliveryFee ?? 0) > 0
+                      ? formatPrice(viewingOrder.deliveryFee ?? 0)
+                      : 'Free Island-Wide Delivery'}
+                  </span>
+                </div>
+                <div className="pt-2 border-t border-white/[0.1] flex items-center justify-between text-[16px] font-semibold text-[#FAF7F2]">
+                  <span>Total Paid</span>
+                  <span className="text-[#E8C57B]">
+                    {formatPrice(viewingOrder.total)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Customer & Delivery Details */}
+            <div className="mt-5 rounded-xl bg-[#18181D] border border-white/[0.1] p-4 sm:p-5">
+              <p className="mb-3.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#E8C57B]">
+                Customer &amp; Delivery Details
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-[13px]">
+                <div className="rounded-lg bg-[#121216] border border-white/[0.08] px-3.5 py-2.5">
+                  <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#8E877D]">
+                    <User className="w-3 h-3 text-[#E8C57B]" />
+                    Customer Name
+                  </p>
+                  <p className="mt-1 font-medium text-[#FAF7F2]">
+                    {viewingOrder.customerName}
+                  </p>
+                </div>
+
+                <div className="rounded-lg bg-[#121216] border border-white/[0.08] px-3.5 py-2.5">
+                  <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#8E877D]">
+                    <Mail className="w-3 h-3 text-[#E8C57B]" />
+                    Customer Email
+                  </p>
+                  <p className="mt-1 font-medium text-[#FAF7F2] break-all">
+                    {viewingOrder.customerEmail || 'Not provided'}
+                  </p>
+                </div>
+
+                <div className="rounded-lg bg-[#121216] border border-white/[0.08] px-3.5 py-2.5">
+                  <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#8E877D]">
+                    <Phone className="w-3 h-3 text-[#E8C57B]" />
+                    Phone / WhatsApp
+                  </p>
+                  <p className="mt-1 font-medium text-[#FAF7F2]">
+                    {viewingOrder.customerPhone || 'Not provided'}
+                  </p>
+                </div>
+
+                <div className="rounded-lg bg-[#121216] border border-white/[0.08] px-3.5 py-2.5">
+                  <p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#8E877D]">
+                    <MapPin className="w-3 h-3 text-[#E8C57B]" />
+                    Delivery Address
+                  </p>
+                  <p className="mt-1 font-medium text-[#FAF7F2]">
+                    {viewingOrder.address}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Admin Fulfillment Controls (Status & Dispatch Notes Only) */}
             <form onSubmit={handleSaveEditedOrder} className="mt-5 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] uppercase tracking-[0.14em] text-[#B5AEA4] mb-1">
-                    Customer Name
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={viewingOrder.customerName}
-                    onChange={(e) =>
-                      setViewingOrder({
-                        ...viewingOrder,
-                        customerName: e.target.value,
-                      })
-                    }
-                    className={inputClass}
-                  />
-                </div>
                 <div>
                   <label className="block text-[11px] uppercase tracking-[0.14em] text-[#B5AEA4] mb-1">
                     Order Status
@@ -377,100 +574,23 @@ export default function AdminOrdersTab() {
                     <option value="Cancelled">Cancelled</option>
                   </select>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[11px] uppercase tracking-[0.14em] text-[#B5AEA4] mb-1">
-                    Customer Email
-                  </label>
-                  <input
-                    type="email"
-                    value={viewingOrder.customerEmail}
-                    onChange={(e) =>
-                      setViewingOrder({
-                        ...viewingOrder,
-                        customerEmail: e.target.value,
-                      })
-                    }
-                    className={inputClass}
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] uppercase tracking-[0.14em] text-[#B5AEA4] mb-1">
-                    Phone / WhatsApp
+                    Admin Dispatch Notes
                   </label>
                   <input
                     type="text"
-                    value={viewingOrder.customerPhone ?? ''}
+                    value={viewingOrder.notes ?? ''}
                     onChange={(e) =>
                       setViewingOrder({
                         ...viewingOrder,
-                        customerPhone: e.target.value,
+                        notes: e.target.value,
                       })
                     }
-                    placeholder="+94 77 ..."
+                    placeholder="Courier tracking number or note..."
                     className={inputClass}
                   />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] uppercase tracking-[0.14em] text-[#B5AEA4] mb-1">
-                  Delivery Address
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={viewingOrder.address}
-                  onChange={(e) =>
-                    setViewingOrder({
-                      ...viewingOrder,
-                      address: e.target.value,
-                    })
-                  }
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] uppercase tracking-[0.14em] text-[#B5AEA4] mb-1">
-                  Admin Dispatch Notes
-                </label>
-                <input
-                  type="text"
-                  value={viewingOrder.notes ?? ''}
-                  onChange={(e) =>
-                    setViewingOrder({
-                      ...viewingOrder,
-                      notes: e.target.value,
-                    })
-                  }
-                  placeholder="Courier tracking number or gift message..."
-                  className={inputClass}
-                />
-              </div>
-
-              <div className="rounded-xl bg-[#18181D] border border-white/[0.1] p-4 space-y-2.5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#E8C57B]">
-                  Ordered Perfumes
-                </p>
-                {viewingOrder.items.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-center justify-between text-[13px]"
-                  >
-                    <span>
-                      {item.quantity}× {item.name} ({item.sizeMl}ML)
-                    </span>
-                    <span className="font-medium">
-                      {formatPrice(item.unitPrice * item.quantity)}
-                    </span>
-                  </div>
-                ))}
-                <div className="pt-2 border-t border-white/[0.1] flex items-center justify-between font-semibold text-[#FAF7F2]">
-                  <span>Total Paid</span>
-                  <span>{formatPrice(viewingOrder.total)}</span>
                 </div>
               </div>
 
@@ -487,7 +607,7 @@ export default function AdminOrdersTab() {
                   className="inline-flex items-center gap-2 rounded-full bg-[#E8C57B] hover:bg-[#F3D797] px-7 py-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#0D0C0B] cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
-                  Update Order
+                  Save Status &amp; Notes
                 </button>
               </div>
             </form>

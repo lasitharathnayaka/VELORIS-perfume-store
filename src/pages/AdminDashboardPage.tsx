@@ -73,7 +73,7 @@ export default function AdminDashboardPage() {
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     {
       id: 'products',
-      label: 'Perfumes (CRUD)',
+      label: 'Perfumes',
       icon: Package,
       badge: perfumes.length,
     },
